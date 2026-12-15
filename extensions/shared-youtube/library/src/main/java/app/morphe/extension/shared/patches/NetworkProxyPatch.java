@@ -89,7 +89,7 @@ public final class NetworkProxyPatch {
         initialize();
         PROXY_OPTIONS_APPLIED_ON_CURRENT_THREAD.remove();
 
-        if (!PROXY_ENABLED.get()) {
+        if (!isProxyActive()) {
             return;
         }
 
@@ -160,7 +160,7 @@ public final class NetworkProxyPatch {
             throw new IOException("Unsupported URL protocol: " + protocol);
         }
 
-        if (!PROXY_ENABLED.get()) {
+        if (!isProxyActive()) {
             return CronetTransport.openConnection(url, false, true);
         }
 
@@ -170,7 +170,7 @@ public final class NetworkProxyPatch {
         }
 
         // Plain HTTP does not use CONNECT, so proxy authentication needs an explicit header.
-        if (httpTarget && !config.httpsProxy && PROXY_AUTH_ENABLED.get()) {
+        if (httpTarget && !config.httpsProxy && isAuthActive()) {
             return openAuthenticatedHttpProxyConnection(url, config);
         }
 
@@ -221,7 +221,24 @@ public final class NetworkProxyPatch {
         );
     }
 
+    /**
+     * The built-in VPN, when on, replaces the user's proxy settings.
+     */
+    private static boolean isProxyActive() {
+        return BuiltInVpnPatch.isEnabled() || PROXY_ENABLED.get();
+    }
+
+    private static boolean isAuthActive() {
+        return BuiltInVpnPatch.isEnabled() || PROXY_AUTH_ENABLED.get();
+    }
+
     private static ProxyConfig getProxyConfig() {
+        if (BuiltInVpnPatch.isEnabled()) {
+            BuiltInVpnPatch.Endpoint vpn = BuiltInVpnPatch.getEndpoint();
+            // Never fall back to a direct connection, or traffic would leave outside the tunnel.
+            return new ProxyConfig(vpn.host, vpn.port, false, false);
+        }
+
         return new ProxyConfig(
                 PROXY_HOST.get().trim(),
                 PROXY_PORT.get(),
@@ -243,12 +260,20 @@ public final class NetworkProxyPatch {
     }
 
     private static String getProxyAuthorizationHeader() {
-        if (!PROXY_AUTH_ENABLED.get()) {
+        if (!isAuthActive()) {
             return null;
         }
 
-        String username = PROXY_AUTH_USERNAME.get();
-        String password = PROXY_AUTH_PASSWORD.get();
+        final String username;
+        final String password;
+        if (BuiltInVpnPatch.isEnabled()) {
+            BuiltInVpnPatch.Endpoint vpn = BuiltInVpnPatch.getEndpoint();
+            username = vpn.username;
+            password = vpn.password;
+        } else {
+            username = PROXY_AUTH_USERNAME.get();
+            password = PROXY_AUTH_PASSWORD.get();
+        }
 
         if (username.isEmpty() && password.isEmpty()) {
             Logger.printException(() -> "Proxy authentication is enabled but credentials are empty");

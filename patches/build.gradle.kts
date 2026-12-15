@@ -249,6 +249,45 @@ val libassResources = tasks.register<Sync>("libassResources") {
 }
 sourceSets.main { resources.srcDir(libassResources) }
 
+// Helper program of the Built-in VPN patch: Proton's wireguard-go with a user space network stack,
+// built from native/protonwg with Go. arm64-v8a builds without the NDK. Other ABIs need cgo, so they
+// are built only when -PprotonwgNdk points at an Android NDK.
+val protonwgSource = rootProject.layout.projectDirectory.dir("native/protonwg")
+val protonwgNdk = providers.gradleProperty("protonwgNdk")
+val protonwgResources = tasks.register("protonwgResources") {
+    description = "Builds the Built-in VPN helper into generated resources"
+
+    val outputDir = layout.buildDirectory.dir("generated/protonwg")
+    inputs.dir(protonwgSource)
+    inputs.property("ndk", protonwgNdk).optional(true)
+    outputs.dir(outputDir)
+
+    doLast {
+        val targets = buildList {
+            add(Triple("arm64-v8a", "arm64", null as String?))
+            protonwgNdk.orNull?.let { ndk ->
+                val bin = "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+                add(Triple("armeabi-v7a", "arm", "$bin/armv7a-linux-androideabi26-clang"))
+                add(Triple("x86_64", "amd64", "$bin/x86_64-linux-android26-clang"))
+            }
+        }
+        targets.forEach { (abi, goArch, cc) ->
+            val out = outputDir.get().file("protonwg/lib/$abi/libprotonwg.so").asFile
+            out.parentFile.mkdirs()
+            providers.exec {
+                workingDir = protonwgSource.asFile
+                environment("GOOS", "android")
+                environment("GOARCH", goArch)
+                environment("GOARM", "7")
+                environment("CGO_ENABLED", if (cc == null) "0" else "1")
+                cc?.let { environment("CC", it) }
+                commandLine("go", "build", "-trimpath", "-ldflags=-s -w", "-o", out.absolutePath, ".")
+            }.result.get()
+        }
+    }
+}
+sourceSets.main { resources.srcDir(protonwgResources) }
+
 // Release builds recompress the patches file with Zopfli. Its deflate data is about 4% smaller
 // than the default compression level and any zip reader opens it, but it takes minutes, so only
 // the release workflow sets this property. buildAndroid adds classes.dex and signs the patches

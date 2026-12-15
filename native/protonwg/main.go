@@ -1,0 +1,459 @@
+/*
+ * Copyright 2026 Morphe.
+ *
+ * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ */
+
+// Command protonwg runs a WireGuard tunnel entirely in user space (no Android VpnService)
+// and exposes it to the app that started it as an HTTP proxy on 127.0.0.1.
+//
+// It is shipped inside the patched app as lib/<abi>/libprotonwg.so so that Android extracts
+// it to the app's native library directory, the only app directory it may execute from.
+//
+// Protocol with the parent process:
+//   - Environment: PWG_TRANSPORT (udp, tcp or tls), PWG_PROXY_USER, PWG_PROXY_PASS,
+//     optional PWG_ENDPOINT_PORT (overrides the endpoint port, for example 443 for Stealth).
+//   - Stdin: a WireGuard configuration file ([Interface] and [Peer]), ended by a line "#END".
+//   - Stdout: one line "READY <port>" once the proxy listens, or "ERROR <message>".
+//   - The process exits when stdin is closed, so it never outlives the app.
+package main
+
+import (
+	"bufio"
+	"context"
+	"encoding/base64"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"net/netip"
+	"os"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"golang.zx2c4.com/wireguard/conn"
+	"golang.zx2c4.com/wireguard/conn/server_name_utils"
+	"golang.zx2c4.com/wireguard/device"
+	"app.morphe/protonwg/netstack"
+)
+
+type wgConfig struct {
+	privateKey   string
+	addresses    []netip.Addr
+	dns          []netip.Addr
+	mtu          int
+	peerKey      string
+	presharedKey string
+	endpoint     netip.AddrPort
+	allowedIPs   []netip.Prefix
+	keepalive    int
+}
+
+func main() {
+	log.SetFlags(log.Ltime)
+	log.SetPrefix("protonwg: ")
+	log.SetOutput(os.Stderr)
+
+	stdin := bufio.NewReader(os.Stdin)
+	cfgText, err := readUntilEnd(stdin)
+	if err != nil {
+		fail("reading config: %v", err)
+	}
+	cfg, err := parseConfig(cfgText)
+	if err != nil {
+		fail("config: %v", err)
+	}
+	if p := os.Getenv("PWG_ENDPOINT_PORT"); p != "" {
+		port, err := strconv.Atoi(p)
+		if err != nil || port < 1 || port > 65535 {
+			fail("bad PWG_ENDPOINT_PORT %q", p)
+		}
+		cfg.endpoint = netip.AddrPortFrom(cfg.endpoint.Addr(), uint16(port))
+	}
+
+	transport := strings.ToLower(os.Getenv("PWG_TRANSPORT"))
+	if transport == "" {
+		transport = "udp"
+	}
+	if transport != "udp" && transport != "tcp" && transport != "tls" {
+		fail("unknown transport %q", transport)
+	}
+
+	tnet, closeTunnel, err := startTunnel(cfg, transport)
+	if err != nil {
+		fail("tunnel: %v", err)
+	}
+	defer closeTunnel()
+
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		fail("listen: %v", err)
+	}
+	proxy := &proxyServer{
+		tnet:     tnet,
+		user:     os.Getenv("PWG_PROXY_USER"),
+		password: os.Getenv("PWG_PROXY_PASS"),
+	}
+	go func() {
+		srv := &http.Server{Handler: proxy, ReadHeaderTimeout: 30 * time.Second}
+		if err := srv.Serve(listener); err != nil {
+			log.Printf("proxy stopped: %v", err)
+			os.Exit(1)
+		}
+	}()
+
+	fmt.Printf("READY %d\n", listener.Addr().(*net.TCPAddr).Port)
+
+	// Exit when the parent closes stdin or dies.
+	_, _ = io.Copy(io.Discard, stdin)
+	log.Printf("stdin closed, exiting")
+}
+
+func fail(format string, args ...any) {
+	msg := fmt.Sprintf(format, args...)
+	fmt.Printf("ERROR %s\n", strings.ReplaceAll(msg, "\n", " "))
+	log.Print(msg)
+	os.Exit(1)
+}
+
+func readUntilEnd(r *bufio.Reader) (string, error) {
+	var b strings.Builder
+	for {
+		line, err := r.ReadString('\n')
+		if strings.TrimSpace(line) == "#END" {
+			return b.String(), nil
+		}
+		b.WriteString(line)
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				return b.String(), nil
+			}
+			return "", err
+		}
+	}
+}
+
+func startTunnel(cfg *wgConfig, transport string) (*netstack.Net, func(), error) {
+	mtu := cfg.mtu
+	if mtu == 0 {
+		mtu = 1280
+	}
+	dns := cfg.dns
+	if len(dns) == 0 {
+		dns = []netip.Addr{netip.MustParseAddr("10.2.0.1")} // Proton's in-tunnel resolver.
+	}
+
+	tunDev, tnet, err := netstack.CreateNetTUN(cfg.addresses, dns, mtu)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	logger := device.NewLogger(device.LogLevelError, "protonwg: ")
+	// No VpnService in this process, so there is nothing to protect sockets from.
+	protect := func(int) int { return 0 }
+
+	errorChan := make(chan error, 16)
+	go func() {
+		for err := range errorChan {
+			log.Printf("transport error: %v", err)
+		}
+	}()
+	bind := conn.CreateStdNetBind(
+		transport,
+		server_name_utils.ServerNameRandom,
+		&conn.Logger{Verbosef: logger.Verbosef, Errorf: logger.Errorf},
+		errorChan,
+		protect,
+	)
+
+	handshakes := make(chan device.HandshakeState, 16)
+	go func() {
+		for state := range handshakes {
+			log.Printf("handshake state: %v", state)
+		}
+	}()
+
+	// Packets whose source is not one of these are dropped by Proton's fork.
+	sources := make([]string, 0, len(cfg.addresses))
+	for _, a := range cfg.addresses {
+		sources = append(sources, a.String())
+	}
+
+	dev := device.NewDevice(tunDev, bind, logger, handshakes, strings.Join(sources, ","))
+	if err := dev.IpcSet(cfg.uapi()); err != nil {
+		dev.Close()
+		return nil, nil, fmt.Errorf("apply config: %w", err)
+	}
+	if err := dev.Up(); err != nil {
+		dev.Close()
+		return nil, nil, fmt.Errorf("device up: %w", err)
+	}
+	return tnet, dev.Close, nil
+}
+
+func (c *wgConfig) uapi() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "private_key=%s\n", c.privateKey)
+	fmt.Fprintf(&b, "public_key=%s\n", c.peerKey)
+	if c.presharedKey != "" {
+		fmt.Fprintf(&b, "preshared_key=%s\n", c.presharedKey)
+	}
+	fmt.Fprintf(&b, "endpoint=%s\n", c.endpoint)
+	keepalive := c.keepalive
+	if keepalive == 0 {
+		keepalive = 25
+	}
+	fmt.Fprintf(&b, "persistent_keepalive_interval=%d\n", keepalive)
+	for _, p := range c.allowedIPs {
+		fmt.Fprintf(&b, "allowed_ip=%s\n", p)
+	}
+	return b.String()
+}
+
+// parseConfig reads a wg-quick style configuration, as Proton's account page exports it.
+func parseConfig(text string) (*wgConfig, error) {
+	cfg := &wgConfig{}
+	section := ""
+	for i, raw := range strings.Split(text, "\n") {
+		line := strings.TrimSpace(raw)
+		if idx := strings.IndexAny(line, "#;"); idx >= 0 {
+			line = strings.TrimSpace(line[:idx])
+		}
+		if line == "" {
+			continue
+		}
+		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
+			section = strings.ToLower(line[1 : len(line)-1])
+			continue
+		}
+		key, value, ok := strings.Cut(line, "=")
+		if !ok {
+			return nil, fmt.Errorf("line %d: expected key = value", i+1)
+		}
+		key = strings.ToLower(strings.TrimSpace(key))
+		value = strings.TrimSpace(value)
+
+		var err error
+		switch section + "." + key {
+		case "interface.privatekey":
+			cfg.privateKey, err = keyToHex(value)
+		case "interface.address":
+			for _, v := range splitList(value) {
+				var p netip.Prefix
+				if p, err = parsePrefixOrAddr(v); err == nil {
+					cfg.addresses = append(cfg.addresses, p.Addr())
+				}
+			}
+		case "interface.dns":
+			for _, v := range splitList(value) {
+				if a, e := netip.ParseAddr(v); e == nil {
+					cfg.dns = append(cfg.dns, a)
+				} // Search domains are ignored.
+			}
+		case "interface.mtu":
+			cfg.mtu, err = strconv.Atoi(value)
+		case "peer.publickey":
+			cfg.peerKey, err = keyToHex(value)
+		case "peer.presharedkey":
+			cfg.presharedKey, err = keyToHex(value)
+		case "peer.endpoint":
+			cfg.endpoint, err = netip.ParseAddrPort(value)
+			if err != nil {
+				err = fmt.Errorf("endpoint must be IP:port (%v)", err)
+			}
+		case "peer.allowedips":
+			for _, v := range splitList(value) {
+				var p netip.Prefix
+				if p, err = parsePrefixOrAddr(v); err == nil {
+					cfg.allowedIPs = append(cfg.allowedIPs, p)
+				}
+			}
+		case "peer.persistentkeepalive":
+			cfg.keepalive, err = strconv.Atoi(value)
+		default:
+			// Keys wg-quick uses that do not apply here (ListenPort, PostUp, ...).
+		}
+		if err != nil {
+			return nil, fmt.Errorf("line %d (%s): %w", i+1, key, err)
+		}
+	}
+
+	switch {
+	case cfg.privateKey == "":
+		return nil, errors.New("missing [Interface] PrivateKey")
+	case len(cfg.addresses) == 0:
+		return nil, errors.New("missing [Interface] Address")
+	case cfg.peerKey == "":
+		return nil, errors.New("missing [Peer] PublicKey")
+	case !cfg.endpoint.IsValid():
+		return nil, errors.New("missing [Peer] Endpoint")
+	}
+	if len(cfg.allowedIPs) == 0 {
+		cfg.allowedIPs = []netip.Prefix{netip.MustParsePrefix("0.0.0.0/0"), netip.MustParsePrefix("::/0")}
+	}
+	return cfg, nil
+}
+
+func splitList(v string) []string {
+	var out []string
+	for _, s := range strings.Split(v, ",") {
+		if s = strings.TrimSpace(s); s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func parsePrefixOrAddr(v string) (netip.Prefix, error) {
+	if strings.Contains(v, "/") {
+		return netip.ParsePrefix(v)
+	}
+	a, err := netip.ParseAddr(v)
+	if err != nil {
+		return netip.Prefix{}, err
+	}
+	return netip.PrefixFrom(a, a.BitLen()), nil
+}
+
+func keyToHex(b64 string) (string, error) {
+	raw, err := base64.StdEncoding.DecodeString(b64)
+	if err != nil {
+		return "", err
+	}
+	if len(raw) != 32 {
+		return "", fmt.Errorf("key must be 32 bytes, got %d", len(raw))
+	}
+	return hex.EncodeToString(raw), nil
+}
+
+// proxyServer is a minimal HTTP proxy (CONNECT plus plain HTTP forwarding) that dials
+// every connection through the WireGuard tunnel. DNS is resolved inside the tunnel.
+type proxyServer struct {
+	tnet     *netstack.Net
+	user     string
+	password string
+}
+
+func (p *proxyServer) authorized(r *http.Request) bool {
+	if p.user == "" && p.password == "" {
+		return true
+	}
+	header := r.Header.Get("Proxy-Authorization")
+	encoded, ok := strings.CutPrefix(header, "Basic ")
+	if !ok {
+		return false
+	}
+	decoded, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		return false
+	}
+	return string(decoded) == p.user+":"+p.password
+}
+
+func (p *proxyServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if !p.authorized(r) {
+		w.Header().Set("Proxy-Authenticate", `Basic realm="protonwg"`)
+		http.Error(w, "proxy authentication required", http.StatusProxyAuthRequired)
+		return
+	}
+	if r.Method == http.MethodConnect {
+		p.handleConnect(w, r)
+		return
+	}
+	p.handleForward(w, r)
+}
+
+func (p *proxyServer) dial(ctx context.Context, network, address string) (net.Conn, error) {
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	return p.tnet.DialContext(ctx, network, address)
+}
+
+func (p *proxyServer) handleConnect(w http.ResponseWriter, r *http.Request) {
+	upstream, err := p.dial(r.Context(), "tcp", r.Host)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	hijacker, ok := w.(http.Hijacker)
+	if !ok {
+		upstream.Close()
+		http.Error(w, "hijacking not supported", http.StatusInternalServerError)
+		return
+	}
+	client, buffered, err := hijacker.Hijack()
+	if err != nil {
+		upstream.Close()
+		return
+	}
+	_, _ = client.Write([]byte("HTTP/1.1 200 Connection established\r\n\r\n"))
+
+	// Bytes the client sent after the CONNECT request, if any, go first.
+	if n := buffered.Reader.Buffered(); n > 0 {
+		pending, _ := buffered.Reader.Peek(n)
+		if _, err := upstream.Write(pending); err != nil {
+			client.Close()
+			upstream.Close()
+			return
+		}
+	}
+	pipe(client, upstream)
+}
+
+func pipe(a, b net.Conn) {
+	var wg sync.WaitGroup
+	wg.Add(2)
+	copyHalf := func(dst, src net.Conn) {
+		defer wg.Done()
+		_, _ = io.Copy(dst, src)
+		if c, ok := dst.(interface{ CloseWrite() error }); ok {
+			_ = c.CloseWrite()
+		} else {
+			_ = dst.Close()
+		}
+	}
+	go copyHalf(a, b)
+	go copyHalf(b, a)
+	wg.Wait()
+	a.Close()
+	b.Close()
+}
+
+var hopHeaders = []string{
+	"Connection", "Proxy-Connection", "Keep-Alive", "Proxy-Authenticate",
+	"Proxy-Authorization", "Te", "Trailer", "Transfer-Encoding", "Upgrade",
+}
+
+func (p *proxyServer) handleForward(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Scheme != "http" || r.URL.Host == "" {
+		http.Error(w, "only absolute http:// URLs are proxied", http.StatusBadRequest)
+		return
+	}
+	out := r.Clone(r.Context())
+	out.RequestURI = ""
+	for _, h := range hopHeaders {
+		out.Header.Del(h)
+	}
+	transport := &http.Transport{DialContext: p.dial, DisableKeepAlives: true}
+	resp, err := transport.RoundTrip(out)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	defer resp.Body.Close()
+	for _, h := range hopHeaders {
+		resp.Header.Del(h)
+	}
+	for k, vs := range resp.Header {
+		for _, v := range vs {
+			w.Header().Add(k, v)
+		}
+	}
+	w.WriteHeader(resp.StatusCode)
+	_, _ = io.Copy(w, resp.Body)
+}

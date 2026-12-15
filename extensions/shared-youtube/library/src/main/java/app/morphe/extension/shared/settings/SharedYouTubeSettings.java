@@ -14,6 +14,7 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.discordrpc.DiscordRpcPatch.ActivityName;
 import app.morphe.extension.shared.patches.BaseAppRefreshRatePatch.AppRefreshType;
 import app.morphe.extension.shared.patches.BaseAppRefreshRatePatch.RefreshRateType;
+import app.morphe.extension.shared.patches.BuiltInVpnPatch.Transport;
 import app.morphe.extension.shared.patches.CustomBrandingPatch;
 import app.morphe.extension.shared.patches.CustomBrandingPatch.BrandingTheme;
 import app.morphe.extension.shared.patches.CustomBrandingPatch.NotificationIconTheme;
@@ -59,6 +60,12 @@ public class SharedYouTubeSettings extends BaseSettings {
     public static final StringSetting PROXY_AUTH_USERNAME = new StringSetting("morphe_proxy_auth_username", "", true, parent(PROXY_AUTH_ENABLED));
     public static final StringSetting PROXY_AUTH_PASSWORD = new StringSetting("morphe_proxy_auth_password", "", true, false, null, parent(PROXY_AUTH_ENABLED));
     public static final BooleanSetting PROXY_ALLOW_DIRECT_FALLBACK = new BooleanSetting("morphe_proxy_allow_direct_fallback", FALSE, true, parent(PROXY_ENABLED));
+
+    // Built-in VPN. Uses the network proxy hooks, and takes priority over the proxy settings above.
+    public static final BooleanSetting VPN_ENABLED = new BooleanSetting("morphe_vpn_enabled", FALSE, true);
+    // Holds a private key, so it is left out of settings export.
+    public static final StringSetting VPN_CONFIG = new StringSetting("morphe_vpn_config", "", true, false, null, parent(VPN_ENABLED));
+    public static final EnumSetting<Transport> VPN_TRANSPORT = new EnumSetting<>("morphe_vpn_transport", Transport.UDP, true, parent(VPN_ENABLED));
 
     public static final BooleanSetting DISABLE_DRC_AUDIO = new BooleanSetting("morphe_disable_drc_audio_stream", FALSE, true);
     public static final BooleanSetting DISABLE_LOUDNESS_NORMALIZATION = new BooleanSetting("morphe_disable_loudness_normalization", FALSE, true);

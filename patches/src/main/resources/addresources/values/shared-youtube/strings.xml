@@ -354,6 +354,18 @@ Ask the AI for shorter code, or paste the code in parts."</string>
     <string name="morphe_proxy_allow_direct_fallback_title">Allow direct fallback</string>
     <string name="morphe_proxy_allow_direct_fallback_summary">Connect directly if the proxy fails</string>
 
+    <!-- misc.vpn.builtInVpnPatch -->
+    <string name="morphe_vpn_screen_title">Built-in VPN</string>
+    <string name="morphe_vpn_screen_summary">Route this app through a WireGuard VPN without a system VPN</string>
+    <string name="morphe_vpn_enabled_title">Enable built-in VPN</string>
+    <string name="morphe_vpn_enabled_summary">Routes this app\'s requests through the WireGuard tunnel. If the tunnel fails, requests are blocked</string>
+    <string name="morphe_vpn_config_title">WireGuard configuration</string>
+    <string name="morphe_vpn_config_summary">Paste the whole configuration file, such as one downloaded from your Proton VPN account. It is not included in settings export</string>
+    <string name="morphe_vpn_transport_title">Protocol</string>
+    <string name="morphe_vpn_transport_entry_udp">WireGuard (UDP)</string>
+    <string name="morphe_vpn_transport_entry_tcp">WireGuard (TCP)</string>
+    <string name="morphe_vpn_transport_entry_stealth">Stealth (TLS, port 443)</string>
+
     <!-- ad.hideFullscreenAdsPatch -->
     <string name="morphe_hide_fullscreen_ads_title">Hide fullscreen ads</string>
 

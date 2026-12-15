@@ -1,5 +1,17 @@
 <!-- Shared with YouTube and YT Music -->
 <resources>
+    <!-- misc.vpn.builtInVpnPatch -->
+    <string-array name="morphe_vpn_transport_entries">
+        <item>@string/morphe_vpn_transport_entry_udp</item>
+        <item>@string/morphe_vpn_transport_entry_tcp</item>
+        <item>@string/morphe_vpn_transport_entry_stealth</item>
+    </string-array>
+    <string-array name="morphe_vpn_transport_entry_values">
+        <item>UDP</item>
+        <item>TCP</item>
+        <item>STEALTH</item>
+    </string-array>
+
     <!-- interaction.downloads.downloadsPatch -->
     <string-array name="morphe_download_mode_entries">
         <item>@string/morphe_download_mode_entry_default</item>
