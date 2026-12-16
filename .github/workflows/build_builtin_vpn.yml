@@ -10,7 +10,8 @@ jobs:
   build:
     name: Build
     permissions:
-      contents: read
+      # write: the last step saves the built bundle to the builtin-vpn-build branch.
+      contents: write
       # settings.gradle.kts reads GitHub Packages with this token.
       packages: read
     runs-on: ubuntu-latest
@@ -44,3 +45,17 @@ jobs:
         with:
           archive: false
           path: patches/build/libs
+
+      # Saves the built bundle to its own branch, so it can be fetched with git.
+      - name: Save bundle to builtin-vpn-build branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir out && cp patches/build/libs/*.mpp out/
+          cd out
+          git init -q -b builtin-vpn-build
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "Built-in VPN patches bundle from ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" builtin-vpn-build
