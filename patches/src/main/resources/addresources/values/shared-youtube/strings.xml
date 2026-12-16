@@ -359,6 +359,12 @@ Ask the AI for shorter code, or paste the code in parts."</string>
     <string name="morphe_vpn_screen_summary">Route this app through a WireGuard VPN without a system VPN</string>
     <string name="morphe_vpn_enabled_title">Enable built-in VPN</string>
     <string name="morphe_vpn_enabled_summary">Routes this app\'s requests through the WireGuard tunnel. If the tunnel fails, requests are blocked</string>
+    <string name="morphe_vpn_config_file_title">Import configuration file</string>
+    <string name="morphe_vpn_config_file_summary">Pick a WireGuard .conf file, such as one downloaded from your Proton VPN account</string>
+    <string name="morphe_vpn_config_file_summary_set">A configuration is saved. Tap to replace it with a file</string>
+    <string name="morphe_vpn_config_file_summary_imported">Imported %s</string>
+    <string name="morphe_vpn_config_file_imported">VPN configuration imported</string>
+    <string name="morphe_vpn_config_file_invalid">This file is not a WireGuard configuration. It needs [Interface] and [Peer] sections</string>
     <string name="morphe_vpn_config_title">WireGuard configuration</string>
     <string name="morphe_vpn_config_summary">Paste the whole configuration file, such as one downloaded from your Proton VPN account. It is not included in settings export</string>
     <string name="morphe_vpn_transport_title">Protocol</string>

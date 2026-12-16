@@ -49,6 +49,8 @@ public class ToolbarPreferenceFragment extends AbstractPreferenceFragment {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == CustomFontFilePreference.PICK_FONT_REQUEST_CODE && CustomFontPatch.isPatchIncluded()) {
             CustomFontFilePreference.handleActivityResult(getContext(), resultCode, data);
+        } else if (requestCode == VpnConfigFilePreference.PICK_CONFIG_REQUEST_CODE) {
+            VpnConfigFilePreference.handleActivityResult(getContext(), resultCode, data);
         }
     }
 

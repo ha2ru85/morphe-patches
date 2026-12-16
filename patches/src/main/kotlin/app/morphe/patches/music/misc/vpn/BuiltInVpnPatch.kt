@@ -16,6 +16,7 @@ import app.morphe.patches.music.misc.settings.settingsPatch
 import app.morphe.patches.music.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 import app.morphe.patches.shared.misc.settings.preference.InputType
 import app.morphe.patches.shared.misc.settings.preference.ListPreference
+import app.morphe.patches.shared.misc.settings.preference.NonInteractivePreference
 import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.patches.shared.misc.settings.preference.TextPreference
@@ -36,7 +37,7 @@ val builtInVpnPatch = patch(
     name = "Built-in VPN",
     description = "Adds a WireGuard VPN that runs inside the app, using Proton's WireGuard code. " +
             "Only this app's network requests go through it, with no system VPN or VPN permission. " +
-            "Paste a WireGuard configuration, for example one from your Proton VPN account, in the settings.",
+            "Pick or paste a WireGuard configuration file, for example one from your Proton VPN account, in the settings.",
     default = false
 ) {
     dependsOn(
@@ -79,6 +80,11 @@ val builtInVpnPatch = patch(
                 sorting = PreferenceScreenPreference.Sorting.UNSORTED,
                 preferences = setOf(
                     SwitchPreference("morphe_vpn_enabled", summary = true),
+                    NonInteractivePreference(
+                        key = "morphe_vpn_config_file",
+                        tag = "app.morphe.extension.shared.settings.preference.VpnConfigFilePreference",
+                        selectable = true,
+                    ),
                     TextPreference("morphe_vpn_config", inputType = InputType.TEXT_MULTI_LINE),
                     ListPreference("morphe_vpn_transport"),
                 )

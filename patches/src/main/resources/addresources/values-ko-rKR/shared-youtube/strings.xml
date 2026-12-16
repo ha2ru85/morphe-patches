@@ -324,6 +324,12 @@ AI에게 더 짧은 코드를 요청하거나, 코드를 나누어 붙여넣으�
   <string name="morphe_vpn_screen_summary">시스템 VPN 없이 이 앱만 WireGuard VPN으로 연결합니다</string>
   <string name="morphe_vpn_enabled_title">내장 VPN 사용</string>
   <string name="morphe_vpn_enabled_summary">이 앱의 요청을 WireGuard 터널로 보냅니다. 터널이 실패하면 요청이 차단됩니다</string>
+  <string name="morphe_vpn_config_file_title">설정 파일 가져오기</string>
+  <string name="morphe_vpn_config_file_summary">Proton VPN 계정에서 받은 것 같은 WireGuard .conf 파일을 고르세요</string>
+  <string name="morphe_vpn_config_file_summary_set">설정이 저장되어 있습니다. 눌러서 다른 파일로 바꿀 수 있습니다</string>
+  <string name="morphe_vpn_config_file_summary_imported">%s 가져옴</string>
+  <string name="morphe_vpn_config_file_imported">VPN 설정을 가져왔습니다</string>
+  <string name="morphe_vpn_config_file_invalid">WireGuard 설정 파일이 아닙니다. [Interface]와 [Peer] 항목이 있어야 합니다</string>
   <string name="morphe_vpn_config_title">WireGuard 설정</string>
   <string name="morphe_vpn_config_summary">Proton VPN 계정에서 받은 것 같은 설정 파일 전체를 붙여넣으세요. 설정 내보내기에는 포함되지 않습니다</string>
   <string name="morphe_vpn_transport_title">프로토콜</string>
