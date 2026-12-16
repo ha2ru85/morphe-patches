@@ -186,14 +186,17 @@ public final class EnableAudioVideoSwitchPatch {
     /** The user switched to the song while music videos are preferred, so the next tracks stay songs. */
     private static volatile boolean songChosen;
 
+    /** A song without any video. */
     private static final String NO_VIDEO = "";
+    /** Already a video, such as a music video or an uploaded video. Never a video id. */
+    private static final String IS_VIDEO = "#video";
     private static final int VIDEOS_TO_LOOK_AHEAD = 3;
     /** Longest a song that is about to start waits for its video to be found. */
     private static final long MAX_HOLD_FOR_VIDEO_MILLISECONDS = 4_000;
     private static final long WAIT_FOR_INSERT_MILLISECONDS = 4_000;
     private static final long WAIT_FOR_MOVE_MILLISECONDS = 1_500;
     private static final long RETRY_FAILED_REPLACE_MILLISECONDS = 60_000;
-    /** Video to play for each track, or NO_VIDEO if it isn't a song or none was found. */
+    /** Video to play for each song, NO_VIDEO if none was found, or IS_VIDEO if the track is a video. */
     private static final Map<String, String> videoVersions = Collections.synchronizedMap(
             Utils.createSizeRestrictedMap(300));
     private static final Map<String, Long> failedReplaces = Collections.synchronizedMap(
@@ -603,8 +606,15 @@ public final class EnableAudioVideoSwitchPatch {
                 }
             }
             final String known = prefer ? videoVersions.get(id) : null;
+            if (prefer && IS_VIDEO.equals(known)) {
+                // A previous song without video can have left the player in song mode,
+                // which plays a video as sound only.
+                showAsVideo(id, mode);
+                prepareUpcomingVideos(access);
+                return;
+            }
             if (prefer && NO_VIDEO.equals(known)) {
-                // Not a song, or a song without any video. It plays as is.
+                // A song without any video. It plays as is.
                 prepareUpcomingVideos(access);
                 return;
             }
@@ -618,7 +628,12 @@ public final class EnableAudioVideoSwitchPatch {
                         Track source = loadPickerTrack(id);
                         if (source == null || !current.ok()) return;
                         if (!isAudio(source.type)) {
-                            if (prefer) videoVersions.put(id, NO_VIDEO);
+                            if (prefer && !source.type.isEmpty()) {
+                                videoVersions.put(id, IS_VIDEO);
+                                Utils.runOnMainThread(() -> {
+                                    if (current.ok()) showAsVideo(id, mode);
+                                });
+                            }
                             return;
                         }
                         target = linkedVideo(source);
@@ -649,6 +664,17 @@ public final class EnableAudioVideoSwitchPatch {
                 }
             });
         });
+    }
+
+    /**
+     * Shows the track as a video, since the player plays a video as sound only in song mode.
+     * Main thread.
+     */
+    private static void showAsVideo(String id, AudioVideoModeAccess mode) {
+        if (!mode.patch_isAudioMode()) return;
+        Logger.printDebug(() -> "prefer music video: " + id + " is a video, switching to video mode");
+        selectedVideo = id;
+        mode.patch_restoreVideoMode();
     }
 
     /**
@@ -704,6 +730,8 @@ public final class EnableAudioVideoSwitchPatch {
         if (isAudio(source.type)) {
             found = linkedVideo(source);
             if (found == null) found = findSimilarVideo(source, false);
+        } else if (!source.type.isEmpty()) {
+            found = IS_VIDEO;
         }
         String result = found == null ? NO_VIDEO : found;
         videoVersions.put(videoId, result);
@@ -822,7 +850,7 @@ public final class EnableAudioVideoSwitchPatch {
             if (songId == null) break;
             if (switchedVersions.containsKey(songId) || failedReplace(songId)) continue;
             String target = videoVersions.get(songId);
-            if (target == null || target.isEmpty()) continue;
+            if (target == null || !VideoInformation.isVideoId(target)) continue;
             if (!replaceUpcoming(access, executor, currentId, index, offset, songId, target)) return;
         }
     }
