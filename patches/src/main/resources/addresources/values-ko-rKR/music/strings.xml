@@ -124,7 +124,7 @@ Second \"item\" text"</string>
   <string name="morphe_music_enable_audio_video_switch_title">오디오/동영상 스위치 활성화하기</string>
   <string name="morphe_music_enable_audio_video_switch_summary">오디오 트랙 버전과 공식 뮤직비디오를 서로 전환할 수 있습니다</string>
   <string name="morphe_music_prefer_music_video_title">뮤직비디오 우선 재생</string>
-  <string name="morphe_music_prefer_music_video_summary">앱에 연결된 뮤직비디오가 있는 곡은 전환하지 않아도 뮤직비디오로 재생합니다. 곡으로 직접 전환하면 다시 영상으로 전환할 때까지 다음 트랙도 곡으로 재생됨</string>
+  <string name="morphe_music_prefer_music_video_summary">곡을 앱에 연결된 뮤직비디오로 재생하고, 없으면 검색으로 찾은 비슷한 영상, 그것도 없으면 곡으로 재생합니다. 곡으로 직접 전환하면 다시 영상으로 전환할 때까지 곡만 재생됨</string>
   <string name="morphe_music_auto_song_version_title">항상 곡 버전으로 재생</string>
   <string name="morphe_music_auto_song_version_summary">대기열의 공식 뮤직비디오를 일치하는 곡으로 바꿉니다. 앱 설정의 \'뮤직비디오 재생 안 함\'이 켜져 있어야 합니다. 정확히 일치하는 곡이 없는 트랙은 그대로 유지됨</string>
   <!-- interaction.downloads.downloadsPatch -->

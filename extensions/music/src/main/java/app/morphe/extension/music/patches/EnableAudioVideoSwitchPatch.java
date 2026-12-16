@@ -254,6 +254,7 @@ public final class EnableAudioVideoSwitchPatch {
             observeNativeChoice(id);
         });
         if (shouldKeepVideo() && !busy) continueVideo(id);
+        else if (songChosen && preferMusicVideos() && !busy) continueSong(id);
         if (isBackgroundSearchEnabled()) searchInBackground(id);
     }
 
@@ -576,6 +577,80 @@ public final class EnableAudioVideoSwitchPatch {
                                 && (source.artist.isEmpty() || linked.artist.isEmpty()
                                     || normalize(source.artist).equals(normalize(linked.artist)))) {
                             applyVersion(access, id, linked.videoId, true, new WeakReference<>(mode), current);
+                            return;
+                        }
+                    }
+                    // No music video linked, so a similar video of the song is played if one is found.
+                    String similar = preferMusicVideos() ? findSimilarVideo(source) : null;
+                    if (similar != null && current.ok()) {
+                        Logger.printDebug(() -> "prefer music video: " + id + " -> similar " + similar);
+                        applyVersion(access, id, similar, true, new WeakReference<>(mode), current);
+                        return;
+                    }
+                    // Nothing found, the song plays.
+                    Utils.runOnMainThread(() -> {
+                        if (current.ok() && !mode.patch_isAudioMode()) mode.patch_setAudioMode();
+                    });
+                } finally {
+                    busy = false;
+                }
+            });
+        });
+    }
+
+    /**
+     * @return A video of the song from the search, preferring ones that are surely its music video, or null.
+     */
+    @Nullable
+    private static String findSimilarVideo(Track source) {
+        if (source.title.isBlank()) return null;
+        SearchedTrack warm = searchedTracks.get(source.videoId);
+        List<Track> versions;
+        if (warm != null) {
+            versions = warm.versions;
+        } else {
+            try {
+                versions = findVersions(source, true, "");
+            } catch (Exception ex) {
+                Logger.printInfo(() -> "prefer music video: search failed for " + source.videoId, ex);
+                return null;
+            }
+            if (!versions.isEmpty()) cacheVideos(source, versions);
+        }
+        Track similar = null;
+        for (Track candidate : versions) {
+            if (isAudio(candidate.type)) continue;
+            if (isTrustedVideo(source, candidate)) return candidate.videoId;
+            if (similar == null) similar = candidate;
+        }
+        return similar == null ? null : similar.videoId;
+    }
+
+    /**
+     * The user switched to the song while music videos are preferred, so a music video that
+     * starts next is switched to the song the app links to it.
+     */
+    private static void continueSong(String id) {
+        Utils.runOnMainThread(() -> {
+            QueueAccess access = queue.get();
+            AudioVideoModeAccess mode = lastMode.get();
+            if (!songChosen || shouldKeepVideo() || busy || crossfadeBlocksSwitch() || !preferMusicVideos()
+                    || access == null || !access.patch_atvLocal() || mode == null) return;
+            Object item = queueItem(access, access.patch_atvCurrentIndex());
+            if (item == null || !id.equals(VideoInformation.getVideoId())
+                    || !id.equals(access.patch_atvVideoId(item))) return;
+            Condition current = () -> songChosen && !shouldKeepVideo() && preferMusicVideos()
+                    && queue.get() == access && id.equals(VideoInformation.getVideoId())
+                    && queueItem(access, access.patch_atvCurrentIndex()) == item;
+            busy = true;
+            Utils.runOnBackgroundThread(() -> {
+                try {
+                    Track source = loadPickerTrack(id);
+                    if (source == null || !VIDEO_TYPE.equals(source.type) || !current.ok()) return;
+                    for (Track linked : source.counterparts) {
+                        if (isAudio(linked.type) && suitableVersion(source, linked, false)
+                                && containsSongTitle(linked.title, source.title)) {
+                            applyVersion(access, id, linked.videoId, false, new WeakReference<>(mode), current);
                             return;
                         }
                     }

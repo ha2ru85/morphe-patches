@@ -135,7 +135,7 @@ Second \"item\" text"</string>
     <string name="morphe_music_enable_audio_video_switch_title">Enable audio/video switch</string>
     <string name="morphe_music_enable_audio_video_switch_summary">Try to switch Audio Track Version and Official Music Video</string>
     <string name="morphe_music_prefer_music_video_title">Prefer music videos</string>
-    <string name="morphe_music_prefer_music_video_summary">Plays the music video of a song when the app links one, without switching first. Switching to the song keeps the next tracks as songs until you switch to a video again</string>
+    <string name="morphe_music_prefer_music_video_summary">Plays a song as the music video the app links to it, otherwise as a similar video found by search, otherwise as the song. Switching to the song plays only songs until you switch to a video again</string>
     <string name="morphe_music_auto_song_version_title">Always play the song version</string>
     <string name="morphe_music_auto_song_version_summary">Replaces official music videos in the queue with the matching song. Requires the app setting \'Don\'t play music videos\' to be on. Tracks without an exact match are left unchanged</string>
 
