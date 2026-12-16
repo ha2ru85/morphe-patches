@@ -58,6 +58,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -184,6 +185,21 @@ public final class EnableAudioVideoSwitchPatch {
     private static volatile boolean keepVideo;
     /** The user switched to the song while music videos are preferred, so the next tracks stay songs. */
     private static volatile boolean songChosen;
+
+    private static final String NO_VIDEO = "";
+    private static final int VIDEOS_TO_LOOK_AHEAD = 3;
+    /** Longest a song that is about to start waits for its video to be found. */
+    private static final long MAX_HOLD_FOR_VIDEO_MILLISECONDS = 4_000;
+    private static final long WAIT_FOR_INSERT_MILLISECONDS = 4_000;
+    private static final long WAIT_FOR_MOVE_MILLISECONDS = 1_500;
+    private static final long RETRY_FAILED_REPLACE_MILLISECONDS = 60_000;
+    /** Video to play for each track, or NO_VIDEO if it isn't a song or none was found. */
+    private static final Map<String, String> videoVersions = Collections.synchronizedMap(
+            Utils.createSizeRestrictedMap(300));
+    private static final Map<String, Long> failedReplaces = Collections.synchronizedMap(
+            Utils.createSizeRestrictedMap(300));
+    private static final AtomicBoolean preparingVideos = new AtomicBoolean();
+    private static final AtomicBoolean prepareVideosRequested = new AtomicBoolean();
     /** The music video the user switched to, so a recreated player keeps showing the video. */
     @Nullable
     private static volatile String selectedVideo;
@@ -438,6 +454,14 @@ public final class EnableAudioVideoSwitchPatch {
 
     private static void applyVersion(@Nullable QueueAccess access, String id, String target, boolean toVideo,
                                      WeakReference<AudioVideoModeAccess> mode, Condition current) {
+        applyVersion(access, id, target, toVideo, mode, current, false);
+    }
+
+    /**
+     * @param resume If playback was paused only for the switch, so it isn't kept paused afterwards.
+     */
+    private static void applyVersion(@Nullable QueueAccess access, String id, String target, boolean toVideo,
+                                     WeakReference<AudioVideoModeAccess> mode, Condition current, boolean resume) {
         if (!current.ok() || crossfadeBlocksSwitch()) return;
         if (access == null) {
             Utils.runOnMainThread(() -> {
@@ -454,7 +478,8 @@ public final class EnableAudioVideoSwitchPatch {
             WeakReference<MediaSession> session = playbackSession;
             MediaSession active = session.get();
             transfer[0] = new PlaybackTransfer(VideoInformation.getVideoTime(), transportRevision.get(),
-                    SystemClock.elapsedRealtime(), active == null ? null : active.getController().getPlaybackState(), session);
+                    SystemClock.elapsedRealtime(),
+                    active == null || resume ? null : active.getController().getPlaybackState(), session);
             if (toVideo) dispatcher.patch_restoreVideoModeSilent();
             else dispatcher.patch_forceAudioModeSilent();
         })) {
@@ -566,25 +591,51 @@ public final class EnableAudioVideoSwitchPatch {
             Condition current = () -> shouldKeepVideo() && Settings.ENABLE_AUDIO_VIDEO_SWITCH.get()
                     && queue.get() == access && id.equals(VideoInformation.getVideoId())
                     && queueItem(access, access.patch_atvCurrentIndex()) == item;
+            final boolean prefer = preferMusicVideos();
+            if (prefer) {
+                Counterpart switched = switchedVersions.get(id);
+                if (switched != null && !switched.video) {
+                    // A video put in place of its song ahead of time, so the app shows it as the video.
+                    selectedVideo = id;
+                    if (mode.patch_isAudioMode()) mode.patch_restoreVideoMode();
+                    prepareUpcomingVideos(access);
+                    return;
+                }
+            }
+            final String known = prefer ? videoVersions.get(id) : null;
+            if (prefer && NO_VIDEO.equals(known)) {
+                // Not a song, or a song without any video. It plays as is.
+                prepareUpcomingVideos(access);
+                return;
+            }
+            // The song must not be heard while its video is looked for.
+            final boolean paused = prefer && pauseForSearch();
             busy = true;
             Utils.runOnBackgroundThread(() -> {
                 try {
-                    Track source = loadPickerTrack(id);
-                    if (source == null || !isAudio(source.type) || !current.ok()) return;
-                    for (Track linked : source.counterparts) {
-                        if (VIDEO_TYPE.equals(linked.type) && suitableVersion(source, linked, true)
-                                && containsSongTitle(source.title, linked.title)
-                                && (source.artist.isEmpty() || linked.artist.isEmpty()
-                                    || normalize(source.artist).equals(normalize(linked.artist)))) {
-                            applyVersion(access, id, linked.videoId, true, new WeakReference<>(mode), current);
+                    String target = known;
+                    if (target == null) {
+                        Track source = loadPickerTrack(id);
+                        if (source == null || !current.ok()) return;
+                        if (!isAudio(source.type)) {
+                            if (prefer) videoVersions.put(id, NO_VIDEO);
                             return;
                         }
+                        target = linkedVideo(source);
+                        if (target == null && prefer) {
+                            // No music video linked, so a similar video of the song is played if one is found.
+                            try {
+                                target = findSimilarVideo(source, true);
+                            } catch (Exception ex) {
+                                Logger.printInfo(() -> "prefer music video: search failed for " + id, ex);
+                            }
+                        }
+                        if (prefer) videoVersions.put(id, target == null ? NO_VIDEO : target);
                     }
-                    // No music video linked, so a similar video of the song is played if one is found.
-                    String similar = preferMusicVideos() ? findSimilarVideo(source) : null;
-                    if (similar != null && current.ok()) {
-                        Logger.printDebug(() -> "prefer music video: " + id + " -> similar " + similar);
-                        applyVersion(access, id, similar, true, new WeakReference<>(mode), current);
+                    if (target != null && current.ok()) {
+                        final String video = target;
+                        Logger.printDebug(() -> "prefer music video: " + id + " -> " + video);
+                        applyVersion(access, id, target, true, new WeakReference<>(mode), current, paused);
                         return;
                     }
                     // Nothing found, the song plays.
@@ -593,29 +644,43 @@ public final class EnableAudioVideoSwitchPatch {
                     });
                 } finally {
                     busy = false;
+                    if (paused) resumeAfterSearch();
+                    if (prefer) prepareUpcomingVideos(access);
                 }
             });
         });
     }
 
     /**
+     * @return The music video the app links to the song, or null.
+     */
+    @Nullable
+    private static String linkedVideo(Track source) {
+        for (Track linked : source.counterparts) {
+            if (VIDEO_TYPE.equals(linked.type) && suitableVersion(source, linked, true)
+                    && containsSongTitle(source.title, linked.title)
+                    && (source.artist.isEmpty() || linked.artist.isEmpty()
+                        || normalize(source.artist).equals(normalize(linked.artist)))) {
+                return linked.videoId;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * @param isCurrent If the song is playing, so the found versions are kept for the switch.
      * @return A video of the song from the search, preferring ones that are surely its music video, or null.
      */
     @Nullable
-    private static String findSimilarVideo(Track source) {
+    private static String findSimilarVideo(Track source, boolean isCurrent) throws Exception {
         if (source.title.isBlank()) return null;
         SearchedTrack warm = searchedTracks.get(source.videoId);
         List<Track> versions;
         if (warm != null) {
             versions = warm.versions;
         } else {
-            try {
-                versions = findVersions(source, true, "");
-            } catch (Exception ex) {
-                Logger.printInfo(() -> "prefer music video: search failed for " + source.videoId, ex);
-                return null;
-            }
-            if (!versions.isEmpty()) cacheVideos(source, versions);
+            versions = findVersions(source, true, "");
+            if (isCurrent && !versions.isEmpty()) cacheVideos(source, versions);
         }
         Track similar = null;
         for (Track candidate : versions) {
@@ -624,6 +689,218 @@ public final class EnableAudioVideoSwitchPatch {
             if (similar == null) similar = candidate;
         }
         return similar == null ? null : similar.videoId;
+    }
+
+    /**
+     * @return The video to play for this track, or NO_VIDEO if it isn't a song or no video was found.
+     */
+    private static String videoVersionOf(String videoId) throws Exception {
+        String known = videoVersions.get(videoId);
+        if (known != null) return known;
+
+        Track source = loadTrack(videoId);
+        if (source == null) return NO_VIDEO; // Not remembered, tried again next time.
+        String found = null;
+        if (isAudio(source.type)) {
+            found = linkedVideo(source);
+            if (found == null) found = findSimilarVideo(source, false);
+        }
+        String result = found == null ? NO_VIDEO : found;
+        videoVersions.put(videoId, result);
+        return result;
+    }
+
+    /**
+     * Pauses a song that just started, so it isn't heard while its video is looked for.
+     *
+     * @return If it was paused.
+     */
+    private static boolean pauseForSearch() {
+        MediaSession session = playbackSession.get();
+        if (session == null) return false;
+        PlaybackState state = session.getController().getPlaybackState();
+        if (state == null) return false;
+        int playback = state.getState();
+        if (playback != PlaybackState.STATE_PLAYING && playback != PlaybackState.STATE_BUFFERING) return false;
+        session.getController().getTransportControls().pause();
+        return true;
+    }
+
+    private static void resumeAfterSearch() {
+        Utils.runOnMainThread(() -> {
+            MediaSession session = playbackSession.get();
+            if (session != null) session.getController().getTransportControls().play();
+        });
+    }
+
+    /**
+     * Injection point, through the fetch gate. Holds a song that is about to start until its video
+     * is known, so that it can be switched right away. Not on the main thread.
+     */
+    static void holdSongForVideo(String videoId) {
+        if (!preferMusicVideos() || !shouldKeepVideo() || !VideoInformation.isVideoId(videoId)) return;
+        if (videoVersions.containsKey(videoId) || switchedVersions.containsKey(videoId)) return;
+
+        QueueAccess access = capturedQueue();
+        // The app fetches the next track's streams early, that one is replaced ahead of time instead.
+        if (access != null && videoId.equals(videoAt(access, access.patch_atvCurrentIndex() + 1))) return;
+
+        CountDownLatch finished = new CountDownLatch(1);
+        Utils.runOnBackgroundThread(() -> {
+            try {
+                videoVersionOf(videoId);
+            } catch (Exception ex) {
+                Logger.printInfo(() -> "prefer music video: lookup failed for " + videoId, ex);
+            } finally {
+                finished.countDown();
+            }
+        });
+        try {
+            if (!finished.await(MAX_HOLD_FOR_VIDEO_MILLISECONDS, TimeUnit.MILLISECONDS)) {
+                Logger.printDebug(() -> "prefer music video: stopped holding " + videoId);
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /**
+     * Injection point, from the queue listener.
+     */
+    static void onQueueChangedForVideos() {
+        QueueAccess access = capturedQueue();
+        if (access != null) prepareUpcomingVideos(access);
+    }
+
+    /**
+     * Puts the videos of the next songs in their place in the queue, so skipping to the next
+     * track or the end of the current one never starts the song.
+     */
+    private static void prepareUpcomingVideos(QueueAccess access) {
+        if (!preferMusicVideos() || !shouldKeepVideo()) return;
+        prepareVideosRequested.set(true);
+        if (!preparingVideos.compareAndSet(false, true)) return;
+
+        Utils.runOnBackgroundThread(() -> {
+            try {
+                AutoSongVersionPatch.listenToQueue(access);
+                while (prepareVideosRequested.getAndSet(false)) {
+                    if (!preferMusicVideos() || !shouldKeepVideo()) continue;
+                    replaceUpcomingSongs(access);
+                }
+            } catch (Exception ex) {
+                Logger.printInfo(() -> "prefer music video: look ahead failed", ex);
+            } finally {
+                preparingVideos.set(false);
+                if (prepareVideosRequested.get()) prepareUpcomingVideos(access);
+            }
+        });
+    }
+
+    private static void replaceUpcomingSongs(QueueAccess access) throws Exception {
+        final int index = access.patch_atvCurrentIndex();
+        final String currentId = videoAt(access, index);
+        if (currentId == null) return;
+
+        for (int offset = 1; offset <= VIDEOS_TO_LOOK_AHEAD; offset++) {
+            String videoId = videoAt(access, index + offset);
+            if (videoId == null) break;
+            if (!VideoInformation.isVideoId(videoId) || switchedVersions.containsKey(videoId)) continue;
+            try {
+                videoVersionOf(videoId);
+            } catch (Exception ex) {
+                // One failed lookup shouldn't stop the others.
+                Logger.printInfo(() -> "prefer music video: lookup failed for " + videoId, ex);
+            }
+        }
+        if (!access.patch_atvLocal()) return;
+        Executor executor = access.patch_atvExecutor();
+        if (executor == null) return;
+
+        for (int offset = 1; offset <= VIDEOS_TO_LOOK_AHEAD; offset++) {
+            String songId = videoAt(access, index + offset);
+            if (songId == null) break;
+            if (switchedVersions.containsKey(songId) || failedReplace(songId)) continue;
+            String target = videoVersions.get(songId);
+            if (target == null || target.isEmpty()) continue;
+            if (!replaceUpcoming(access, executor, currentId, index, offset, songId, target)) return;
+        }
+    }
+
+    private static boolean failedReplace(String songId) {
+        Long failed = failedReplaces.get(songId);
+        return failed != null && SystemClock.uptimeMillis() - failed < RETRY_FAILED_REPLACE_MILLISECONDS;
+    }
+
+    /**
+     * Inserts the video after the current track (only place the queue can insert), moves it
+     * to where the song is and removes the song.
+     *
+     * @return If the queue still looks right and the next one can be replaced.
+     */
+    private static boolean replaceUpcoming(QueueAccess access, Executor executor, String currentId,
+                                           int index, int offset, String songId, String target) throws Exception {
+        final int inserted = index + 1;
+        final int songTarget = index + offset;
+        final int songAfterInsert = index + offset + 1;
+        final byte[] command = QueueCommand.encode(target, true);
+
+        boolean[] sent = {false};
+        runOnQueueExecutor(executor, () -> {
+            Object[] items = access.patch_atvItems();
+            if (items == null || access.patch_atvCurrentIndex() != index
+                    || !currentId.equals(videoAt(access, index))
+                    || !songId.equals(videoAt(access, songTarget))) {
+                return;
+            }
+            for (Object item : items) {
+                // Already in the queue, a second copy would play it twice.
+                if (item != null && target.equals(access.patch_atvVideoId(item))) return;
+            }
+            access.patch_atvEnqueue(command);
+            sent[0] = true;
+        });
+        if (!sent[0]) {
+            failedReplaces.put(songId, SystemClock.uptimeMillis());
+            return false;
+        }
+        rememberSwitch(target, songId);
+
+        if (!await(() -> target.equals(videoAt(access, inserted)), WAIT_FOR_INSERT_MILLISECONDS)) {
+            failedReplaces.put(songId, SystemClock.uptimeMillis());
+            // Inserted too late, take it out again so it doesn't play in between.
+            runOnQueueExecutor(executor, () -> removeAt(access, inserted, target));
+            Logger.printDebug(() -> "prefer music video: was not inserted: " + target);
+            return false;
+        }
+
+        if (inserted != songTarget) {
+            boolean[] moved = {false};
+            runOnQueueExecutor(executor, () -> {
+                if (access.patch_atvCurrentIndex() != index
+                        || !target.equals(videoAt(access, inserted))
+                        || !songId.equals(videoAt(access, songAfterInsert))) {
+                    return;
+                }
+                access.patch_atvMove(inserted, songTarget);
+                moved[0] = true;
+            });
+            if (!moved[0] || !await(() -> target.equals(videoAt(access, songTarget)), WAIT_FOR_MOVE_MILLISECONDS)) {
+                failedReplaces.put(songId, SystemClock.uptimeMillis());
+                runOnQueueExecutor(executor, () -> removeAt(access, inserted, target));
+                Logger.printDebug(() -> "prefer music video: could not move " + target + " to " + songTarget);
+                return false;
+            }
+        }
+
+        runOnQueueExecutor(executor, () -> removeAt(access, songAfterInsert, songId));
+        Logger.printDebug(() -> "prefer music video: upcoming " + songId + " -> " + target);
+        return true;
+    }
+
+    private static void removeAt(QueueAccess access, int position, String videoId) {
+        Object item = queueItem(access, position);
+        if (item != null && videoId.equals(access.patch_atvVideoId(item))) access.patch_atvRemove(item);
     }
 
     /**

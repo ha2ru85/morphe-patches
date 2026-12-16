@@ -146,7 +146,10 @@ public final class AutoSongVersionPatch {
 
     static {
         VideoInformation.addVideoIdListener(AutoSongVersionPatch::autoSwitchToSongVersion);
-        StreamingDataRequest.setFetchGate(AutoSongVersionPatch::holdMusicVideo);
+        StreamingDataRequest.setFetchGate(videoId -> {
+            EnableAudioVideoSwitchPatch.holdSongForVideo(videoId);
+            holdMusicVideo(videoId);
+        });
     }
 
     private AutoSongVersionPatch() {
@@ -298,7 +301,7 @@ public final class AutoSongVersionPatch {
     }
 
     /** Get told when the queue changes. Works without it too, just from track changes only. */
-    private static void listenToQueue(QueueAccess access) {
+    static void listenToQueue(QueueAccess access) {
         try {
             Executor executor = access.patch_atvExecutor();
             if (executor == null) return;
@@ -321,6 +324,7 @@ public final class AutoSongVersionPatch {
     public static void onQueueChanged() {
         try {
             notifyQueueChanged();
+            EnableAudioVideoSwitchPatch.onQueueChangedForVideos();
             if (!shouldPlaySongVersions()) return;
 
             QueueAccess access = capturedQueue();
