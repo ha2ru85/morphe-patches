@@ -361,6 +361,14 @@ public final class AutoSongVersionPatch {
         return failed != null && SystemClock.uptimeMillis() - failed < RETRY_FAILED_MILLISECONDS;
     }
 
+    /**
+     * @return If the stock 'Don't play music videos' setting is on, so music videos shouldn't be preferred.
+     */
+    static boolean isDontPlayVideosOn() {
+        SharedPreferences preferences = accountPreferences;
+        return preferences != null && preferences.getBoolean(DONT_PLAY_VIDEO_SETTING_KEY, false);
+    }
+
     /** Only while the stock 'Don't play music videos' is on, that's when Premium does it. */
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     private static boolean shouldPlaySongVersions() {

@@ -182,6 +182,8 @@ public final class EnableAudioVideoSwitchPatch {
     private static WeakReference<CustomDialog> versionDialog = new WeakReference<>(null);
     private static volatile boolean busy;
     private static volatile boolean keepVideo;
+    /** The user switched to the song while music videos are preferred, so the next tracks stay songs. */
+    private static volatile boolean songChosen;
     /** The music video the user switched to, so a recreated player keeps showing the video. */
     @Nullable
     private static volatile String selectedVideo;
@@ -251,8 +253,38 @@ public final class EnableAudioVideoSwitchPatch {
             FoundVideoDot.update();
             observeNativeChoice(id);
         });
-        if (keepVideo && !busy) continueVideo(id);
+        if (shouldKeepVideo() && !busy) continueVideo(id);
         if (isBackgroundSearchEnabled()) searchInBackground(id);
+    }
+
+    /**
+     * Injection point. The audio/video switch dispatcher was created. Without this, the dispatcher is only
+     * known after the user tapped the switch once, and music videos couldn't be preferred from the start.
+     */
+    public static void onDispatcherCreated(Object dispatcher) {
+        try {
+            if (dispatcher instanceof AudioVideoModeAccess mode) {
+                lastMode = new WeakReference<>(mode);
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "onDispatcherCreated failure", ex);
+        }
+    }
+
+    /**
+     * @return If songs should start as their music video, without the user switching first.
+     */
+    private static boolean preferMusicVideos() {
+        return Settings.ENABLE_AUDIO_VIDEO_SWITCH.get() && Settings.PREFER_MUSIC_VIDEO.get()
+                // 'Always play the song version' does the opposite.
+                && !AutoSongVersionPatch.isDontPlayVideosOn();
+    }
+
+    /**
+     * @return If the next tracks should be switched to their music video.
+     */
+    private static boolean shouldKeepVideo() {
+        return keepVideo || (preferMusicVideos() && !songChosen);
     }
 
     public static void capture(QueueAccess access) {
@@ -443,6 +475,7 @@ public final class EnableAudioVideoSwitchPatch {
             rememberSwitch(toVideo ? target : id, toVideo ? id : target);
             selectedVideo = toVideo ? target : null;
             keepVideo = toVideo;
+            songChosen = !toVideo;
             long switchTime = SystemClock.uptimeMillis();
             Utils.runOnMainThread(() -> {
                 if (!sameTarget.ok()) return;
@@ -516,6 +549,7 @@ public final class EnableAudioVideoSwitchPatch {
             rememberSwitch(id, choice.id);
             selectedVideo = id;
             keepVideo = true;
+            songChosen = false;
         }
     }
 
@@ -523,12 +557,12 @@ public final class EnableAudioVideoSwitchPatch {
         Utils.runOnMainThread(() -> {
             QueueAccess access = queue.get();
             AudioVideoModeAccess mode = lastMode.get();
-            if (!keepVideo || busy || crossfadeBlocksSwitch() || !Settings.ENABLE_AUDIO_VIDEO_SWITCH.get()
+            if (!shouldKeepVideo() || busy || crossfadeBlocksSwitch() || !Settings.ENABLE_AUDIO_VIDEO_SWITCH.get()
                     || access == null || !access.patch_atvLocal() || mode == null) return;
             Object item = queueItem(access, access.patch_atvCurrentIndex());
             if (item == null || !id.equals(VideoInformation.getVideoId())
                     || !id.equals(access.patch_atvVideoId(item))) return;
-            Condition current = () -> keepVideo && Settings.ENABLE_AUDIO_VIDEO_SWITCH.get()
+            Condition current = () -> shouldKeepVideo() && Settings.ENABLE_AUDIO_VIDEO_SWITCH.get()
                     && queue.get() == access && id.equals(VideoInformation.getVideoId())
                     && queueItem(access, access.patch_atvCurrentIndex()) == item;
             busy = true;
@@ -742,6 +776,7 @@ public final class EnableAudioVideoSwitchPatch {
      */
     private static void stopKeepingVideo() {
         keepVideo = false;
+        songChosen = true;
         selectedVideo = null;
     }
 

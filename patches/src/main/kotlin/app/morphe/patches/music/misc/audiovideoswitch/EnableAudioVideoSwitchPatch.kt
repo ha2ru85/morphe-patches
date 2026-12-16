@@ -62,6 +62,7 @@ val enableAudioVideoSwitchPatch = patch(
         PreferenceScreen.PLAYER.addPreferences(
             noTitleUnsortedPreferenceCategory(
                 SwitchPreference("morphe_music_enable_audio_video_switch", summary = true),
+                SwitchPreference("morphe_music_prefer_music_video", summary = true),
                 SwitchPreference("morphe_music_background_audio_video_search", summary = true),
                 SwitchPreference("morphe_music_background_audio_video_wifi_only", summary = true),
                 SwitchPreference("morphe_music_auto_song_version", summary = true)
@@ -88,6 +89,16 @@ val enableAudioVideoSwitchPatch = patch(
                 """
             )
         }
+
+        // Music videos can be preferred before the user ever taps the switch.
+        AudioVideoToggleFingerprint.classDef.methods
+            .filter { it.name == "<init>" }
+            .maxBy { it.implementation?.instructions?.count() ?: 0 }
+            .addInstruction(
+                // After the super constructor call.
+                1,
+                "invoke-static { p0 }, $EXTENSION_CLASS->onDispatcherCreated(Ljava/lang/Object;)V"
+            )
 
         // Tracks the app has no other version for.
         AudioVideoUnavailableFingerprint.method.addInstructions(
