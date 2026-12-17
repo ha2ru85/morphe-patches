@@ -7,8 +7,6 @@ import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.string
 import app.morphe.patcher.util.returnEarly
 import app.morphe.patches.dailypay.shared.Constants.COMPATIBILITY_DAILY_PAY
-import app.morphe.patches.shared.misc.gms.GooglePlayUtilityFingerprint
-import app.morphe.patches.shared.misc.gms.ServiceCheckFingerprint
 
 private const val DAILY_PAY_PACKAGE_NAME = "kr.co.yjteam.dailypay"
 
@@ -61,9 +59,9 @@ val gmsCoreSupportPatch = patch(
     execute {
         // Both checks look for the Play services package, so resolve them before the strings change.
         // Report Play services as available, since MicroG RE is not signed by Google.
-        GooglePlayUtilityFingerprint.method.returnEarly(0)
+        PlayServicesAvailabilityFingerprint.method.returnEarly(0)
         // Do not show the "Google Play Services not available" error.
-        ServiceCheckFingerprint.method.returnEarly()
+        PlayServicesServiceCheckFingerprint.method.returnEarly()
 
         val exactReplacements = listOf(
             "com.google" to GMS_CORE_VENDOR_GROUP_ID,
