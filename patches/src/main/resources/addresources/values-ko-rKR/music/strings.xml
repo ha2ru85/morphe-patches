@@ -419,6 +419,11 @@ Second \"item\" text"</string>
   <!-- layout.orientation.forcePortraitOrientationPatch -->
   <string name="morphe_music_force_portrait_orientation_title">세로 방향 강제 활성화하기</string>
   <string name="morphe_music_force_portrait_orientation_summary">기기를 회전해도 앱이 세로 방향을 유지합니다</string>
+  <!-- layout.fullscreen.videoFullscreenButtonPatch -->
+  <string name="morphe_music_video_fullscreen_button_title">영상 전체 화면 버튼</string>
+  <string name="morphe_music_video_fullscreen_button_summary">영상 모드일 때 영상 위에 버튼을 보여 줍니다. 누르면 가로로 전체 화면이 되고, 뒤로 가기나 버튼을 다시 누르면 돌아옵니다</string>
+  <string name="morphe_music_video_fullscreen_button_enter">전체 화면</string>
+  <string name="morphe_music_video_fullscreen_button_exit">전체 화면 종료</string>
   <!-- layout.miniplayer.changeMiniplayerColorPatch -->
   <string name="morphe_music_change_miniplayer_color_title">색상 변경</string>
   <string name="morphe_music_change_miniplayer_color_summary">미니 플레이어 색상을 전체 화면 플레이어와 일치하도록 변경합니다</string>

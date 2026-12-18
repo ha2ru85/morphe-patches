@@ -292,6 +292,20 @@ public final class EnableAudioVideoSwitchPatch {
     }
 
     /**
+     * @return If the player is in song mode, or null if the audio/video switch dispatcher is not known yet.
+     */
+    @Nullable
+    public static Boolean isAudioModeOrNull() {
+        try {
+            AudioVideoModeAccess mode = lastMode.get();
+            return mode == null ? null : mode.patch_isAudioMode();
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "isAudioModeOrNull failure", ex);
+            return null;
+        }
+    }
+
+    /**
      * @return If songs should start as their music video, without the user switching first.
      */
     private static boolean preferMusicVideos() {
