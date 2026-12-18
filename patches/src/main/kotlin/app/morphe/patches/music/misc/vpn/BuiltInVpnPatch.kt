@@ -81,6 +81,11 @@ val builtInVpnPatch = patch(
                 preferences = setOf(
                     SwitchPreference("morphe_vpn_enabled", summary = true),
                     NonInteractivePreference(
+                        key = "morphe_vpn_status",
+                        tag = "app.morphe.extension.shared.settings.preference.VpnStatusPreference",
+                        selectable = true,
+                    ),
+                    NonInteractivePreference(
                         key = "morphe_vpn_config_file",
                         tag = "app.morphe.extension.shared.settings.preference.VpnConfigFilePreference",
                         selectable = true,

@@ -15,6 +15,10 @@
 //     optional PWG_ENDPOINT_PORT (overrides the endpoint port, for example 443 for Stealth).
 //   - Stdin: a WireGuard configuration file ([Interface] and [Peer]), ended by a line "#END".
 //   - Stdout: one line "READY <port>" once the proxy listens, or "ERROR <message>".
+//   - After READY, stdin takes commands, one per line, each answered by one stdout line:
+//     "STATUS <id>" -> "STATUS <id> <json>" with the tunnel state (see tunnelStatus), and
+//     "IP <id>"     -> "IP <id> <json>" with the public address seen through the tunnel
+//     (see publicIP). Answers may come in any order; the id matches them to their command.
 //   - The process exits when stdin is closed, so it never outlives the app.
 package main
 
@@ -23,6 +27,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -36,10 +41,10 @@ import (
 	"sync"
 	"time"
 
+	"app.morphe/protonwg/netstack"
 	"golang.zx2c4.com/wireguard/conn"
 	"golang.zx2c4.com/wireguard/conn/server_name_utils"
 	"golang.zx2c4.com/wireguard/device"
-	"app.morphe/protonwg/netstack"
 )
 
 type wgConfig struct {
@@ -84,11 +89,11 @@ func main() {
 		fail("unknown transport %q", transport)
 	}
 
-	tnet, closeTunnel, err := startTunnel(cfg, transport)
+	tnet, dev, err := startTunnel(cfg, transport)
 	if err != nil {
 		fail("tunnel: %v", err)
 	}
-	defer closeTunnel()
+	defer dev.Close()
 
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -107,16 +112,161 @@ func main() {
 		}
 	}()
 
-	fmt.Printf("READY %d\n", listener.Addr().(*net.TCPAddr).Port)
+	writeLine(fmt.Sprintf("READY %d", listener.Addr().(*net.TCPAddr).Port))
 
-	// Exit when the parent closes stdin or dies.
-	_, _ = io.Copy(io.Discard, stdin)
+	// Answer commands until the parent closes stdin or dies.
+	serveCommands(stdin, dev, tnet, transport)
 	log.Printf("stdin closed, exiting")
+}
+
+// stdoutMutex keeps answers written from several goroutines on separate lines.
+var stdoutMutex sync.Mutex
+
+func writeLine(line string) {
+	stdoutMutex.Lock()
+	defer stdoutMutex.Unlock()
+	fmt.Print(strings.ReplaceAll(line, "\n", " ") + "\n")
+}
+
+func writeJSON(command, id string, value any) {
+	data, err := json.Marshal(value)
+	if err != nil {
+		data = []byte(`{}`)
+	}
+	writeLine(command + " " + id + " " + string(data))
+}
+
+func serveCommands(stdin *bufio.Reader, dev *device.Device, tnet *netstack.Net, transport string) {
+	for {
+		line, err := stdin.ReadString('\n')
+		if command, id, ok := strings.Cut(strings.TrimSpace(line), " "); ok {
+			switch command {
+			case "STATUS":
+				writeJSON("STATUS", id, tunnelStatus(dev, transport))
+			case "IP":
+				go writeJSON("IP", id, publicIP(tnet))
+			}
+		}
+		if err != nil {
+			return
+		}
+	}
+}
+
+// health is what the tunnel's callbacks last reported, for the STATUS command.
+var health struct {
+	sync.Mutex
+	handshakeState   string
+	transportError   string
+	transportErrorAt time.Time
+}
+
+type statusReply struct {
+	Transport string `json:"transport"`
+	Endpoint  string `json:"endpoint,omitempty"`
+	// Unix seconds of the last completed handshake, or 0 if none has completed yet.
+	LastHandshake int64 `json:"last_handshake"`
+	RxBytes       int64 `json:"rx_bytes"`
+	TxBytes       int64 `json:"tx_bytes"`
+	// "init", "success" or "fail": the last state the WireGuard device reported.
+	HandshakeState string `json:"handshake_state,omitempty"`
+	// The last error of the UDP, TCP or TLS connection to the server, and its Unix seconds.
+	TransportError   string `json:"transport_error,omitempty"`
+	TransportErrorAt int64  `json:"transport_error_at,omitempty"`
+	Error            string `json:"error,omitempty"`
+}
+
+func tunnelStatus(dev *device.Device, transport string) statusReply {
+	reply := statusReply{Transport: transport}
+	uapi, err := dev.IpcGet()
+	if err != nil {
+		reply.Error = err.Error()
+	}
+	for _, line := range strings.Split(uapi, "\n") {
+		key, value, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+		n, _ := strconv.ParseInt(value, 10, 64)
+		switch key {
+		case "endpoint":
+			reply.Endpoint = value
+		case "last_handshake_time_sec":
+			reply.LastHandshake = n
+		case "rx_bytes":
+			reply.RxBytes = n
+		case "tx_bytes":
+			reply.TxBytes = n
+		}
+	}
+	health.Lock()
+	reply.HandshakeState = health.handshakeState
+	reply.TransportError = health.transportError
+	if !health.transportErrorAt.IsZero() {
+		reply.TransportErrorAt = health.transportErrorAt.Unix()
+	}
+	health.Unlock()
+	return reply
+}
+
+type ipReply struct {
+	IP      string `json:"ip,omitempty"`
+	Country string `json:"country,omitempty"`
+	City    string `json:"city,omitempty"`
+	Org     string `json:"org,omitempty"`
+	Error   string `json:"error,omitempty"`
+}
+
+// publicIP asks an address lookup service, through the tunnel, which address it sees.
+// ipinfo.io also names the network, which shows whether it is a VPN server.
+// api.ipify.org is the fallback, with the address alone.
+func publicIP(tnet *netstack.Net) ipReply {
+	client := &http.Client{
+		Timeout: 12 * time.Second,
+		Transport: &http.Transport{
+			DialContext:       tnet.DialContext,
+			DisableKeepAlives: true,
+		},
+	}
+	get := func(url string, into any) error {
+		req, err := http.NewRequest(http.MethodGet, url, nil)
+		if err != nil {
+			return err
+		}
+		req.Header.Set("Accept", "application/json")
+		resp, err := client.Do(req)
+		if err != nil {
+			return err
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			return fmt.Errorf("%s answered %s", req.URL.Host, resp.Status)
+		}
+		return json.NewDecoder(io.LimitReader(resp.Body, 64*1024)).Decode(into)
+	}
+
+	var info ipReply
+	err := get("https://ipinfo.io/json", &info)
+	if err == nil && info.IP != "" {
+		return ipReply{IP: info.IP, Country: info.Country, City: info.City, Org: info.Org}
+	}
+	var plain struct {
+		IP string `json:"ip"`
+	}
+	if err2 := get("https://api.ipify.org?format=json", &plain); err2 == nil && plain.IP != "" {
+		return ipReply{IP: plain.IP}
+	} else if err == nil {
+		err = err2
+	}
+	if err == nil {
+		err = errors.New("no address in the answer")
+	}
+	return ipReply{Error: err.Error()}
 }
 
 func fail(format string, args ...any) {
 	msg := fmt.Sprintf(format, args...)
-	fmt.Printf("ERROR %s\n", strings.ReplaceAll(msg, "\n", " "))
+	writeLine("ERROR " + msg)
 	log.Print(msg)
 	os.Exit(1)
 }
@@ -138,7 +288,7 @@ func readUntilEnd(r *bufio.Reader) (string, error) {
 	}
 }
 
-func startTunnel(cfg *wgConfig, transport string) (*netstack.Net, func(), error) {
+func startTunnel(cfg *wgConfig, transport string) (*netstack.Net, *device.Device, error) {
 	mtu := cfg.mtu
 	if mtu == 0 {
 		mtu = 1280
@@ -161,6 +311,10 @@ func startTunnel(cfg *wgConfig, transport string) (*netstack.Net, func(), error)
 	go func() {
 		for err := range errorChan {
 			log.Printf("transport error: %v", err)
+			health.Lock()
+			health.transportError = err.Error()
+			health.transportErrorAt = time.Now()
+			health.Unlock()
 		}
 	}()
 	bind := conn.CreateStdNetBind(
@@ -175,6 +329,16 @@ func startTunnel(cfg *wgConfig, transport string) (*netstack.Net, func(), error)
 	go func() {
 		for state := range handshakes {
 			log.Printf("handshake state: %v", state)
+			name := "init"
+			switch state {
+			case device.HandshakeSuccess:
+				name = "success"
+			case device.HandshakeFail:
+				name = "fail"
+			}
+			health.Lock()
+			health.handshakeState = name
+			health.Unlock()
 		}
 	}()
 
@@ -193,7 +357,7 @@ func startTunnel(cfg *wgConfig, transport string) (*netstack.Net, func(), error)
 		dev.Close()
 		return nil, nil, fmt.Errorf("device up: %w", err)
 	}
-	return tnet, dev.Close, nil
+	return tnet, dev, nil
 }
 
 func (c *wgConfig) uapi() string {
