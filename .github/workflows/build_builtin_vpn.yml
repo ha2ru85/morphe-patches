@@ -65,6 +65,7 @@ jobs:
             -e "Hide Bizboard ads" \
             -e "Simplify chat folder chips" \
             -e "Hide Shopping tab" \
+            -e "Hide More tab sections" \
             --validate \
             --unsigned \
             -r kakao-check/report.json \
