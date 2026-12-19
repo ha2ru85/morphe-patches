@@ -67,10 +67,17 @@ jobs:
             -e "Hide Shopping tab" \
             -e "Hide More tab sections" \
             --validate \
+            --verify-with-sdk \
             --unsigned \
             -r kakao-check/report.json \
             -o "$RUNNER_TEMP/kakao/patched.apk" \
             "$RUNNER_TEMP"/kakao/*.apkm 2>&1 | tee kakao-check/patch.log
+          # The methods the patches added or changed, to read them back.
+          mkdir -p "$RUNNER_TEMP/kakao/dex"
+          unzip -q -o "$RUNNER_TEMP/kakao/patched.apk" 'classes*.dex' -d "$RUNNER_TEMP/kakao/dex"
+          DEXDUMP=$(ls "$ANDROID_HOME"/build-tools/*/dexdump | tail -1)
+          newest=$(ls "$RUNNER_TEMP"/kakao/dex/classes*.dex | sort -V | tail -1)
+          "$DEXDUMP" -d "$newest" > kakao-check/new-classes.txt
 
       # Saves the built bundle to its own branch, so it can be fetched with git.
       - name: Save bundle to builtin-vpn-build branch
