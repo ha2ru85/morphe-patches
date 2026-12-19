@@ -59,20 +59,24 @@ jobs:
           gh release download --repo MorpheApp/morphe-cli --pattern '*-all.jar' --dir "$RUNNER_TEMP/kakao"
           ls "$RUNNER_TEMP/kakao" > kakao-check/files.txt
           set -o pipefail
-          java -jar "$RUNNER_TEMP"/kakao/*-all.jar patch \
-            -p patches/build/libs/*.mpp \
-            --exclusive \
-            -e "Hide Bizboard ads" \
-            -e "Simplify chat folder chips" \
-            -e "Hide Shopping tab" \
-            -e "Hide More tab sections" \
-            --validate \
-            --verify-with-sdk \
-            --unsigned \
-            -r kakao-check/report.json \
-            -o "$RUNNER_TEMP/kakao/patched.apk" \
-            "$RUNNER_TEMP"/kakao/*.apkm 2>&1 | tee kakao-check/patch.log \
-            || echo "The patch command ended with an error, see above." >> kakao-check/patch.log
+          run_patch() {
+            java -jar "$RUNNER_TEMP"/kakao/*-all.jar patch \
+              -p patches/build/libs/*.mpp \
+              --exclusive \
+              -e "Hide Bizboard ads" \
+              -e "Simplify chat folder chips" \
+              -e "Hide Shopping tab" \
+              -e "Hide More tab sections" \
+              --validate \
+              --unsigned \
+              "$@" \
+              "$RUNNER_TEMP"/kakao/*.apkm
+          }
+          run_patch -r kakao-check/report.json -o "$RUNNER_TEMP/kakao/patched.apk" 2>&1 | tee kakao-check/patch.log
+          # The SDK check also checks the code of the app itself, so it can report issues
+          # that the patches did not cause. It runs on its own so the patched APK above is kept.
+          run_patch --verify-with-sdk -o "$RUNNER_TEMP/kakao/verified.apk" > kakao-check/verify.log 2>&1 \
+            || echo "The SDK check ended with an error, see above." >> kakao-check/verify.log
           # The methods the patches added or changed, to read them back.
           mkdir -p "$RUNNER_TEMP/kakao/dex"
           unzip -q -o "$RUNNER_TEMP/kakao/patched.apk" 'classes*.dex' -d "$RUNNER_TEMP/kakao/dex"
