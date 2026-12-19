@@ -71,7 +71,8 @@ jobs:
             --unsigned \
             -r kakao-check/report.json \
             -o "$RUNNER_TEMP/kakao/patched.apk" \
-            "$RUNNER_TEMP"/kakao/*.apkm 2>&1 | tee kakao-check/patch.log
+            "$RUNNER_TEMP"/kakao/*.apkm 2>&1 | tee kakao-check/patch.log \
+            || echo "The patch command ended with an error, see above." >> kakao-check/patch.log
           # The methods the patches added or changed, to read them back.
           mkdir -p "$RUNNER_TEMP/kakao/dex"
           unzip -q -o "$RUNNER_TEMP/kakao/patched.apk" 'classes*.dex' -d "$RUNNER_TEMP/kakao/dex"
