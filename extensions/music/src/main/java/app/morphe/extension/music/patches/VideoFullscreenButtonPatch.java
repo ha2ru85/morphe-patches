@@ -14,7 +14,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.pm.ActivityInfo;
 import android.content.res.Resources;
-import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -24,6 +23,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.OrientationEventListener;
 import android.view.SurfaceView;
 import android.view.TextureView;
@@ -54,10 +54,8 @@ import app.morphe.extension.shared.ui.WindowTouchInterceptor;
 /**
  * A button over the player video, shown only in video mode. It turns the video full screen:
  * the app is locked to landscape and the system bars are hidden. In full screen the button is hidden,
- * because the app shows its own button to leave full screen there. Back returns, and so does the app
- * leaving its full screen layout with its own button: the system bars come back or the video gets smaller.
- * In full screen only this patch gets back, which presses the app's own button, so the app does not also
- * close its player.
+ * because the app shows its own button to leave full screen there. Back returns, and so does a tap on
+ * the app's own button: the app gets the tap as usual and the screen turns to portrait at once.
  */
 @SuppressWarnings("unused")
 public final class VideoFullscreenButtonPatch {
@@ -78,49 +76,41 @@ public final class VideoFullscreenButtonPatch {
     /** The video must be this wide, relative to the screen, so the button is not shown on the miniplayer. */
     private static final float MIN_VIDEO_WIDTH_FRACTION = 0.6f;
     private static final int MIN_VIDEO_HEIGHT_DP = 80;
-    /** In full screen the video fills at least this much of the screen width or height. */
-    private static final float FULLSCREEN_VIDEO_FRACTION = 0.9f;
-    /** In full screen the video is centered on the screen, give or take this much of its size. */
-    private static final float FULLSCREEN_VIDEO_CENTER_FRACTION = 0.1f;
     /**
-     * Checks in a row the app must look out of full screen before ours ends. The system bars count once
-     * they stay shown, so a short flash of them does not end it.
+     * The app's own button to leave full screen sits at the bottom right corner, right of the duration.
+     * A tapped view counts as that button if its center is this far right and down on the screen and it is
+     * button sized, or if its view id name says full screen.
      */
-    private static final int LEFT_LAYOUT_CHECKS = 2;
+    private static final float APP_EXIT_BUTTON_MIN_X_FRACTION = 0.85f;
+    private static final float APP_EXIT_BUTTON_MIN_Y_FRACTION = 0.75f;
+    private static final int APP_EXIT_BUTTON_MAX_SIZE_DP = 80;
+    /** How long after the tap the screen turns, so the app handles its click first. */
+    private static final long APP_EXIT_BUTTON_DELAY_MS = 50;
     /**
      * How long after leaving full screen the app may not turn back to landscape by itself. When the app
      * leaves its own full screen it can put back the orientation it saw before, which is ours.
      */
     private static final long AFTER_EXIT_PORTRAIT_GUARD_MS = 3000;
-    /**
-     * How long back waits for the app to leave full screen after its own button was pressed for it.
-     * Longer than seeing the app leave its full screen layout takes.
-     */
-    private static final long BACK_EXIT_FALLBACK_MS = 2500;
 
     private static final Handler handler = new Handler(Looper.getMainLooper());
 
     private static WeakReference<Activity> activityRef = new WeakReference<>(null);
     private static WeakReference<Host> hostRef = new WeakReference<>(null);
     private static WeakReference<View> videoRef = new WeakReference<>(null);
-    /** The window whose touches and keys go through this patch first. */
+    /** The window whose touches go through this patch first. */
     private static WeakReference<Window> interceptedWindowRef = new WeakReference<>(null);
+    /** The app's own full screen button the current touch began on. */
+    private static WeakReference<View> touchedAppButtonRef = new WeakReference<>(null);
 
     /** Main thread only. */
     private static boolean fullscreen;
     private static int savedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
     private static int savedCutoutMode = -1;
     private static int savedSystemUiVisibility;
-    /** When song mode or no video was first seen in full screen, or 0. */
-    private static long lostVideoSince;
-    /** If the video filled the screen once in this full screen, so the app's full screen layout is known. */
-    private static boolean videoFilledScreen;
-    /** Checks in a row the app looked out of its full screen layout. */
-    private static int leftLayoutChecks;
     /** When full screen last ended, or 0. */
     private static long exitedAt;
-    /** If back pressed the app's own button and full screen has not ended yet. */
-    private static boolean backExitPending;
+    /** When song mode or no video was first seen in full screen, or 0. */
+    private static long lostVideoSince;
     private static int checkCount;
     @Nullable
     private static Object backCallback;
@@ -132,15 +122,6 @@ public final class VideoFullscreenButtonPatch {
         public void run() {
             check();
             if (activityRef.get() != null) handler.postDelayed(this, CHECK_INTERVAL_MS);
-        }
-    };
-
-    /** Back pressed the app's own button, but the app stayed in full screen: ours ends. */
-    private static final Runnable backExitFallback = () -> {
-        backExitPending = false;
-        if (fullscreen) {
-            Logger.printDebug(() -> "The app stayed in full screen after back, leaving it");
-            exitFullscreen();
         }
     };
 
@@ -202,7 +183,7 @@ public final class VideoFullscreenButtonPatch {
             Host host = new Host(activity);
             content.addView(host, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            interceptBack(activity.getWindow());
+            interceptTouches(activity.getWindow());
             activityRef = new WeakReference<>(activity);
             hostRef = new WeakReference<>(host);
             videoRef = new WeakReference<>(null);
@@ -217,82 +198,122 @@ public final class VideoFullscreenButtonPatch {
         }
     }
 
+    // region The app's own button to leave full screen
+
     /**
-     * Back of the window goes to this patch first, whichever view has the focus, so the app does not get
-     * the back that leaves full screen.
+     * Touches of the window are seen by this patch first, and all still go to the app.
      */
-    private static void interceptBack(Window window) {
+    private static void interceptTouches(Window window) {
         if (interceptedWindowRef.get() == window) return;
-        WindowTouchInterceptor.install(window, (source, event) -> false, (source, event) -> {
-            if (!fullscreen || event.getKeyCode() != KeyEvent.KEYCODE_BACK) return false;
-            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
-                handler.post(VideoFullscreenButtonPatch::onBackInFullscreen);
-            }
-            return true;
-        });
+        WindowTouchInterceptor.install(window, (source, event) -> {
+            onWindowTouch(event);
+            return false;
+        }, null);
         interceptedWindowRef = new WeakReference<>(window);
     }
 
     /**
-     * Leaves full screen the way the app's own button does, which turns the app back properly. If that
-     * button is not found, or the app stays in full screen, this patch leaves it alone.
+     * A tap on the app's own button in full screen ends ours. The app still gets the tap and does
+     * what it does, and the screen turns to portrait right after.
      */
-    private static void onBackInFullscreen() {
-        if (!fullscreen || backExitPending) return;
+    private static void onWindowTouch(MotionEvent event) {
         try {
-            Host host = hostRef.get();
-            View appButton = host == null ? null : findAppFullscreenButton(host);
-            if (appButton != null && appButton.performClick()) {
-                Logger.printDebug(() -> "Back pressed the app's own full screen button");
-                backExitPending = true;
-                handler.removeCallbacks(backExitFallback);
-                handler.postDelayed(backExitFallback, BACK_EXIT_FALLBACK_MS);
+            final int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                View button = null;
+                if (fullscreen) {
+                    Host host = hostRef.get();
+                    if (host != null) button = findAppExitButton(host, event.getRawX(), event.getRawY());
+                }
+                touchedAppButtonRef = new WeakReference<>(button);
                 return;
             }
+
+            if (action == MotionEvent.ACTION_CANCEL || event.getPointerCount() > 1) {
+                touchedAppButtonRef = new WeakReference<>(null);
+                return;
+            }
+
+            if (action == MotionEvent.ACTION_UP) {
+                View button = touchedAppButtonRef.get();
+                touchedAppButtonRef = new WeakReference<>(null);
+                if (button == null || !fullscreen || !contains(button, event.getRawX(), event.getRawY())) return;
+                Logger.printDebug(() -> "The app's own full screen button was tapped, leaving full screen");
+                handler.postDelayed(VideoFullscreenButtonPatch::exitFullscreen, APP_EXIT_BUTTON_DELAY_MS);
+            }
         } catch (Exception ex) {
-            Logger.printException(() -> "onBackInFullscreen failure", ex);
+            Logger.printException(() -> "onWindowTouch failure", ex);
         }
-        exitFullscreen();
     }
 
     /**
-     * @return The app's own full screen button, by the name of its view id, or null if there is none.
+     * @return The app's own button to leave full screen under the touch, or null.
      */
     @Nullable
-    private static View findAppFullscreenButton(Host host) {
-        View[] found = new View[2]; // Shown, then any.
-        findAppFullscreenButton(host.getRootView(), host, host.getResources(), found);
-        return found[0] != null ? found[0] : found[1];
+    private static View findAppExitButton(Host host, float rawX, float rawY) {
+        View root = host.getRootView();
+        final int width = root.getWidth();
+        final int height = root.getHeight();
+        if (width == 0 || height == 0) return null;
+        // The button is in the bottom right corner, so other touches need no search.
+        if (rawX < width * APP_EXIT_BUTTON_MIN_X_FRACTION - Dim.dp(APP_EXIT_BUTTON_MAX_SIZE_DP)
+                || rawY < height * APP_EXIT_BUTTON_MIN_Y_FRACTION - Dim.dp(APP_EXIT_BUTTON_MAX_SIZE_DP)) {
+            return null;
+        }
+
+        View[] found = new View[1];
+        findTappedClickable(root, host, rawX, rawY, found);
+        View view = found[0];
+        if (view == null) return null;
+
+        if (nameSaysFullscreen(view)) return view;
+
+        Rect rect = new Rect();
+        if (!view.getGlobalVisibleRect(rect)) return null;
+        final int maxSize = Dim.dp(APP_EXIT_BUTTON_MAX_SIZE_DP);
+        if (rect.width() > maxSize || rect.height() > maxSize) return null;
+        if (rect.centerX() < width * APP_EXIT_BUTTON_MIN_X_FRACTION) return null;
+        if (rect.centerY() < height * APP_EXIT_BUTTON_MIN_Y_FRACTION) return null;
+        return view;
     }
 
-    private static void findAppFullscreenButton(View view, Host host, Resources resources, View[] found) {
-        if (view == host || found[0] != null) return;
-
-        final int id = view.getId();
-        if (id != View.NO_ID && view.isEnabled() && view.hasOnClickListeners()) {
-            String name = null;
-            try {
-                name = resources.getResourceEntryName(id);
-            } catch (Resources.NotFoundException ignored) {
-            }
-            if (name != null) {
-                final String lower = name.toLowerCase(Locale.ROOT);
-                if (lower.contains("fullscreen") || lower.contains("full_screen")) {
-                    if (view.isShown()) {
-                        found[0] = view;
-                        return;
-                    }
-                    if (found[1] == null) found[1] = view;
-                }
-            }
-        }
+    /**
+     * Finds the deepest shown clickable view under the point, the last drawn one first.
+     */
+    private static void findTappedClickable(View view, Host host, float rawX, float rawY, View[] found) {
+        if (view == host || !view.isShown() || !contains(view, rawX, rawY)) return;
 
         if (view instanceof ViewGroup group) {
-            for (int i = 0, count = group.getChildCount(); i < count; i++) {
-                findAppFullscreenButton(group.getChildAt(i), host, resources, found);
+            for (int i = group.getChildCount() - 1; i >= 0; i--) {
+                findTappedClickable(group.getChildAt(i), host, rawX, rawY, found);
+                if (found[0] != null) return;
             }
         }
+        if (view.isEnabled() && (view.isClickable() || view.hasOnClickListeners())) found[0] = view;
     }
+
+    private static boolean contains(View view, float rawX, float rawY) {
+        Rect rect = new Rect();
+        if (!view.getGlobalVisibleRect(rect)) return false;
+        // Global rects are in window coordinates, which are screen coordinates in full screen.
+        int[] location = new int[2];
+        view.getRootView().getLocationOnScreen(location);
+        rect.offset(location[0], location[1]);
+        return rect.contains((int) rawX, (int) rawY);
+    }
+
+    private static boolean nameSaysFullscreen(View view) {
+        final int id = view.getId();
+        if (id == View.NO_ID) return false;
+        try {
+            final String name = view.getResources().getResourceEntryName(id).toLowerCase(Locale.ROOT);
+            return name.contains("fullscreen") || name.contains("full_screen");
+        } catch (Resources.NotFoundException ex) {
+            return false;
+        }
+    }
+
+    // endregion
 
     // region Showing the button
 
@@ -328,25 +349,6 @@ public final class VideoFullscreenButtonPatch {
                     return;
                 }
                 host.setButtonShown(false);
-
-                // The app left its full screen layout, such as with its own button: the system bars are
-                // shown again, or the video no longer fills the screen. Only once the screen has turned
-                // and the video filled it, since the portrait player also fills the width.
-                final boolean landscape = isLandscape(activity, host);
-                final boolean videoFills = videoPresent && landscape && fillsScreen(video, host);
-                if (videoFills) videoFilledScreen = true;
-                final boolean barsShown = systemBarsShown(activity);
-                if (videoFilledScreen && landscape && (barsShown || (videoPresent && !videoFills))) {
-                    if (++leftLayoutChecks >= LEFT_LAYOUT_CHECKS) {
-                        Logger.printDebug(() -> "Leaving full screen, the app left its full screen layout"
-                                + " (bars shown: " + barsShown + ")");
-                        exitFullscreen();
-                        return;
-                    }
-                    // The bars stay as the app put them until the next check decides.
-                    return;
-                }
-                leftLayoutChecks = 0;
 
                 // Any size, as the landscape layout of the app decides it.
                 if (videoPresent) {
@@ -445,42 +447,6 @@ public final class VideoFullscreenButtonPatch {
                 && visible.height() >= Dim.dp(MIN_VIDEO_HEIGHT_DP);
     }
 
-    private static boolean isLandscape(Activity activity, Host host) {
-        return activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
-                && host.getWidth() > host.getHeight();
-    }
-
-    /**
-     * @return If the video fills the screen width or height and is centered, as in the full screen layout
-     * of the app. A layout with the video beside other views does not count.
-     */
-    private static boolean fillsScreen(View video, Host host) {
-        Rect visible = new Rect();
-        if (!video.getGlobalVisibleRect(visible)) return false;
-        View root = host.getRootView();
-        final int width = root.getWidth();
-        final int height = root.getHeight();
-        if (width == 0 || height == 0) return false;
-        final boolean fills = visible.width() >= width * FULLSCREEN_VIDEO_FRACTION
-                || visible.height() >= height * FULLSCREEN_VIDEO_FRACTION;
-        final boolean centered = Math.abs(visible.centerX() - width / 2f) <= width * FULLSCREEN_VIDEO_CENTER_FRACTION
-                && Math.abs(visible.centerY() - height / 2f) <= height * FULLSCREEN_VIDEO_CENTER_FRACTION;
-        return fills && centered;
-    }
-
-    /**
-     * @return If the app shows the status bar. Bars shown for a moment with a swipe do not count.
-     */
-    @SuppressWarnings("deprecation")
-    private static boolean systemBarsShown(Activity activity) {
-        View decorView = activity.getWindow().getDecorView();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            WindowInsets insets = decorView.getRootWindowInsets();
-            return insets != null && insets.isVisible(WindowInsets.Type.statusBars());
-        }
-        return (decorView.getSystemUiVisibility() & View.SYSTEM_UI_FLAG_FULLSCREEN) == 0;
-    }
-
     // endregion
 
     // region Full screen
@@ -498,8 +464,6 @@ public final class VideoFullscreenButtonPatch {
             stopOrientationRestorer();
             fullscreen = true;
             lostVideoSince = 0;
-            videoFilledScreen = false;
-            leftLayoutChecks = 0;
             exitedAt = 0;
             savedOrientation = activity.getRequestedOrientation();
             applyFullscreen(activity, host);
@@ -538,10 +502,6 @@ public final class VideoFullscreenButtonPatch {
         if (!fullscreen) return;
         fullscreen = false;
         lostVideoSince = 0;
-        videoFilledScreen = false;
-        leftLayoutChecks = 0;
-        backExitPending = false;
-        handler.removeCallbacks(backExitFallback);
         try {
             Activity activity = activityRef.get();
             Host host = hostRef.get();
@@ -679,7 +639,7 @@ public final class VideoFullscreenButtonPatch {
     @RequiresApi(33)
     private static final class BackCallback {
         static Object register(Activity activity) {
-            OnBackInvokedCallback callback = VideoFullscreenButtonPatch::onBackInFullscreen;
+            OnBackInvokedCallback callback = VideoFullscreenButtonPatch::exitFullscreen;
             activity.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback);
             return callback;
@@ -738,7 +698,7 @@ public final class VideoFullscreenButtonPatch {
         public boolean dispatchKeyEvent(KeyEvent event) {
             if (fullscreen && event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
                 if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
-                    onBackInFullscreen();
+                    exitFullscreen();
                 }
                 return true;
             }
