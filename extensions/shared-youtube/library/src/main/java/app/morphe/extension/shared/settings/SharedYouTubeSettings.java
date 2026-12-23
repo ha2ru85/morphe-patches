@@ -64,7 +64,7 @@ public class SharedYouTubeSettings extends BaseSettings {
     // Built-in VPN. Uses the network proxy hooks, and takes priority over the proxy settings above.
     public static final BooleanSetting VPN_ENABLED = new BooleanSetting("morphe_vpn_enabled", FALSE, true);
     // Holds a private key, so it is left out of settings export.
-    public static final StringSetting VPN_CONFIG = new StringSetting("morphe_vpn_config", "", true, false, null, parent(VPN_ENABLED));
+    public static final StringSetting VPN_CONFIG = new StringSetting("morphe_vpn_config", "", true, ImportExport.EXCLUDE, null, parent(VPN_ENABLED));
     public static final EnumSetting<Transport> VPN_TRANSPORT = new EnumSetting<>("morphe_vpn_transport", Transport.UDP, true, parent(VPN_ENABLED));
 
     public static final BooleanSetting DISABLE_DRC_AUDIO = new BooleanSetting("morphe_disable_drc_audio_stream", FALSE, true);
