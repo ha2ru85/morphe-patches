@@ -13,6 +13,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -50,8 +51,8 @@ import app.morphe.extension.shared.ui.Dim;
 /**
  * A button over the player video, shown only in video mode. It turns the video full screen:
  * the app is locked to landscape and the system bars are hidden. In full screen the button is hidden,
- * because the app shows its own button to leave full screen there. Back, or the app leaving landscape
- * (such as with its own button), returns.
+ * because the app shows its own button to leave full screen there. Back returns, and so does the app
+ * leaving its full screen layout with its own button: the system bars come back or the video gets smaller.
  */
 @SuppressWarnings("unused")
 public final class VideoFullscreenButtonPatch {
@@ -72,6 +73,20 @@ public final class VideoFullscreenButtonPatch {
     /** The video must be this wide, relative to the screen, so the button is not shown on the miniplayer. */
     private static final float MIN_VIDEO_WIDTH_FRACTION = 0.6f;
     private static final int MIN_VIDEO_HEIGHT_DP = 80;
+    /** In full screen the video fills at least this much of the screen width or height. */
+    private static final float FULLSCREEN_VIDEO_FRACTION = 0.9f;
+    /** In full screen the video is centered on the screen, give or take this much of its size. */
+    private static final float FULLSCREEN_VIDEO_CENTER_FRACTION = 0.1f;
+    /**
+     * Checks in a row the app must look out of full screen before ours ends. The system bars count once
+     * they stay shown, so a short flash of them does not end it.
+     */
+    private static final int LEFT_LAYOUT_CHECKS = 2;
+    /**
+     * How long after leaving full screen the app may not turn back to landscape by itself. When the app
+     * leaves its own full screen it can put back the orientation it saw before, which is ours.
+     */
+    private static final long AFTER_EXIT_PORTRAIT_GUARD_MS = 3000;
 
     private static final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -86,6 +101,12 @@ public final class VideoFullscreenButtonPatch {
     private static int savedSystemUiVisibility;
     /** When song mode or no video was first seen in full screen, or 0. */
     private static long lostVideoSince;
+    /** If the video filled the screen once in this full screen, so the app's full screen layout is known. */
+    private static boolean videoFilledScreen;
+    /** Checks in a row the app looked out of its full screen layout. */
+    private static int leftLayoutChecks;
+    /** When full screen last ended, or 0. */
+    private static long exitedAt;
     private static int checkCount;
     @Nullable
     private static Object backCallback;
@@ -202,10 +223,29 @@ public final class VideoFullscreenButtonPatch {
                 final int requested = activity.getRequestedOrientation();
                 if (requested != ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE) {
                     Logger.printDebug(() -> "Leaving full screen, the app asked for orientation " + requested);
-                    exitFullscreen(requested);
+                    exitFullscreen();
                     return;
                 }
                 host.setButtonShown(false);
+
+                // The app left its full screen layout, such as with its own button: the system bars are
+                // shown again, or the video no longer fills the screen. Only once the screen has turned
+                // and the video filled it, since the portrait player also fills the width.
+                final boolean landscape = isLandscape(activity, host);
+                final boolean videoFills = videoPresent && landscape && fillsScreen(video, host);
+                if (videoFills) videoFilledScreen = true;
+                final boolean barsShown = systemBarsShown(activity);
+                if (videoFilledScreen && landscape && (barsShown || (videoPresent && !videoFills))) {
+                    if (++leftLayoutChecks >= LEFT_LAYOUT_CHECKS) {
+                        Logger.printDebug(() -> "Leaving full screen, the app left its full screen layout"
+                                + " (bars shown: " + barsShown + ")");
+                        exitFullscreen();
+                        return;
+                    }
+                    // The bars stay as the app put them until the next check decides.
+                    return;
+                }
+                leftLayoutChecks = 0;
 
                 // Any size, as the landscape layout of the app decides it.
                 if (videoPresent) {
@@ -220,6 +260,16 @@ public final class VideoFullscreenButtonPatch {
                 // The app can show the bars again, such as after a dialog.
                 hideSystemBars(activity);
                 return;
+            }
+
+            // When the app leaves its own full screen it can turn back to the landscape that was ours.
+            if (exitedAt != 0) {
+                if (System.currentTimeMillis() - exitedAt > AFTER_EXIT_PORTRAIT_GUARD_MS) {
+                    exitedAt = 0;
+                } else if (activity.getRequestedOrientation() == ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE) {
+                    Logger.printDebug(() -> "The app turned back to landscape after full screen, portrait again");
+                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                }
             }
 
             final boolean videoShown = videoPresent && isLarge(video, host);
@@ -294,6 +344,42 @@ public final class VideoFullscreenButtonPatch {
                 && visible.height() >= Dim.dp(MIN_VIDEO_HEIGHT_DP);
     }
 
+    private static boolean isLandscape(Activity activity, Host host) {
+        return activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
+                && host.getWidth() > host.getHeight();
+    }
+
+    /**
+     * @return If the video fills the screen width or height and is centered, as in the full screen layout
+     * of the app. A layout with the video beside other views does not count.
+     */
+    private static boolean fillsScreen(View video, Host host) {
+        Rect visible = new Rect();
+        if (!video.getGlobalVisibleRect(visible)) return false;
+        View root = host.getRootView();
+        final int width = root.getWidth();
+        final int height = root.getHeight();
+        if (width == 0 || height == 0) return false;
+        final boolean fills = visible.width() >= width * FULLSCREEN_VIDEO_FRACTION
+                || visible.height() >= height * FULLSCREEN_VIDEO_FRACTION;
+        final boolean centered = Math.abs(visible.centerX() - width / 2f) <= width * FULLSCREEN_VIDEO_CENTER_FRACTION
+                && Math.abs(visible.centerY() - height / 2f) <= height * FULLSCREEN_VIDEO_CENTER_FRACTION;
+        return fills && centered;
+    }
+
+    /**
+     * @return If the app shows the status bar. Bars shown for a moment with a swipe do not count.
+     */
+    @SuppressWarnings("deprecation")
+    private static boolean systemBarsShown(Activity activity) {
+        View decorView = activity.getWindow().getDecorView();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsets insets = decorView.getRootWindowInsets();
+            return insets != null && insets.isVisible(WindowInsets.Type.statusBars());
+        }
+        return (decorView.getSystemUiVisibility() & View.SYSTEM_UI_FLAG_FULLSCREEN) == 0;
+    }
+
     // endregion
 
     // region Full screen
@@ -311,6 +397,9 @@ public final class VideoFullscreenButtonPatch {
             stopOrientationRestorer();
             fullscreen = true;
             lostVideoSince = 0;
+            videoFilledScreen = false;
+            leftLayoutChecks = 0;
+            exitedAt = 0;
             savedOrientation = activity.getRequestedOrientation();
             applyFullscreen(activity, host);
             Logger.printDebug(() -> "Entered full screen");
@@ -345,17 +434,11 @@ public final class VideoFullscreenButtonPatch {
     }
 
     private static void exitFullscreen() {
-        exitFullscreen(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
-    }
-
-    /**
-     * @param appOrientation The orientation the app asked for while in full screen, or
-     *                       {@link ActivityInfo#SCREEN_ORIENTATION_SENSOR_LANDSCAPE} if it did not ask.
-     */
-    private static void exitFullscreen(int appOrientation) {
         if (!fullscreen) return;
         fullscreen = false;
         lostVideoSince = 0;
+        videoFilledScreen = false;
+        leftLayoutChecks = 0;
         try {
             Activity activity = activityRef.get();
             Host host = hostRef.get();
@@ -382,8 +465,9 @@ public final class VideoFullscreenButtonPatch {
             }
             savedCutoutMode = -1;
 
-            // The app turns itself to portrait, such as after its own button. Else portrait, then as before.
-            if (!isPortrait(appOrientation)) restoreOrientation(activity);
+            // Portrait, then as before once the device is upright.
+            restoreOrientation(activity);
+            exitedAt = System.currentTimeMillis();
             Logger.printDebug(() -> "Left full screen");
             // The button comes back with the next check, if the video is shown.
             handler.removeCallbacks(checkRunnable);
@@ -436,16 +520,6 @@ public final class VideoFullscreenButtonPatch {
                  ActivityInfo.SCREEN_ORIENTATION_SENSOR,
                  ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR,
                  ActivityInfo.SCREEN_ORIENTATION_FULL_USER -> true;
-            default -> false;
-        };
-    }
-
-    private static boolean isPortrait(int orientation) {
-        return switch (orientation) {
-            case ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
-                 ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT,
-                 ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
-                 ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT -> true;
             default -> false;
         };
     }
