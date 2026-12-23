@@ -505,7 +505,7 @@ Pausing crossfade to watch a music video can leave some videos black. Pausing cr
 
     <!-- layout.fullscreen.videoFullscreenButtonPatch -->
     <string name="morphe_music_video_fullscreen_button_title">Full screen video button</string>
-    <string name="morphe_music_video_fullscreen_button_summary">Shows a button on the video in video mode. It turns the video full screen in landscape. Back or the button again returns</string>
+    <string name="morphe_music_video_fullscreen_button_summary">Shows a button on the video in video mode. It turns the video full screen in landscape. Back or the app\'s own exit full screen button returns</string>
     <string name="morphe_music_video_fullscreen_button_enter">Full screen</string>
     <string name="morphe_music_video_fullscreen_button_exit">Exit full screen</string>
     <string name="morphe_music_video_fullscreen_button_position_title">Button position</string>

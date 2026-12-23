@@ -22,7 +22,6 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.KeyEvent;
-import android.view.MotionEvent;
 import android.view.OrientationEventListener;
 import android.view.SurfaceView;
 import android.view.TextureView;
@@ -50,7 +49,9 @@ import app.morphe.extension.shared.ui.Dim;
 
 /**
  * A button over the player video, shown only in video mode. It turns the video full screen:
- * the app is locked to landscape and the system bars are hidden. Back or the button again returns.
+ * the app is locked to landscape and the system bars are hidden. In full screen the button is hidden,
+ * because the app shows its own button to leave full screen there. Back, or the app leaving landscape
+ * (such as with its own button), returns.
  */
 @SuppressWarnings("unused")
 public final class VideoFullscreenButtonPatch {
@@ -58,8 +59,6 @@ public final class VideoFullscreenButtonPatch {
     private static final long CHECK_INTERVAL_MS = 400;
     /** Full rescans of the view tree, in checks. Between them, the last video view is reused while shown. */
     private static final int RESCAN_EVERY_CHECKS = 5;
-    /** How long the button stays after a tap in full screen. */
-    private static final long FULLSCREEN_BUTTON_SHOWN_MS = 3000;
     /**
      * How long song mode or a missing video must last before full screen ends. Longer than the
      * moment 'Prefer music videos' holds a song while it looks for its video, so the next video
@@ -99,11 +98,6 @@ public final class VideoFullscreenButtonPatch {
             check();
             if (activityRef.get() != null) handler.postDelayed(this, CHECK_INTERVAL_MS);
         }
-    };
-
-    private static final Runnable hideFullscreenButton = () -> {
-        Host host = hostRef.get();
-        if (host != null && fullscreen) host.setButtonShown(false);
     };
 
     /**
@@ -204,6 +198,15 @@ public final class VideoFullscreenButtonPatch {
             final boolean videoPresent = !songMode && video != null && isVisible(video);
 
             if (fullscreen) {
+                // The app asked for another orientation, such as with its own button to leave full screen.
+                final int requested = activity.getRequestedOrientation();
+                if (requested != ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE) {
+                    Logger.printDebug(() -> "Leaving full screen, the app asked for orientation " + requested);
+                    exitFullscreen(requested);
+                    return;
+                }
+                host.setButtonShown(false);
+
                 // Any size, as the landscape layout of the app decides it.
                 if (videoPresent) {
                     lostVideoSince = 0;
@@ -335,16 +338,24 @@ public final class VideoFullscreenButtonPatch {
         }
 
         host.setFullscreenLook(true);
+        // The app shows its own button to leave full screen, so ours is hidden to not cover it.
+        host.setButtonShown(false);
         host.setFocusableInTouchMode(true);
         host.requestFocus();
-        showButtonForAWhile();
     }
 
     private static void exitFullscreen() {
+        exitFullscreen(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+    }
+
+    /**
+     * @param appOrientation The orientation the app asked for while in full screen, or
+     *                       {@link ActivityInfo#SCREEN_ORIENTATION_SENSOR_LANDSCAPE} if it did not ask.
+     */
+    private static void exitFullscreen(int appOrientation) {
         if (!fullscreen) return;
         fullscreen = false;
         lostVideoSince = 0;
-        handler.removeCallbacks(hideFullscreenButton);
         try {
             Activity activity = activityRef.get();
             Host host = hostRef.get();
@@ -371,7 +382,8 @@ public final class VideoFullscreenButtonPatch {
             }
             savedCutoutMode = -1;
 
-            restoreOrientation(activity);
+            // The app turns itself to portrait, such as after its own button. Else portrait, then as before.
+            if (!isPortrait(appOrientation)) restoreOrientation(activity);
             Logger.printDebug(() -> "Left full screen");
             // The button comes back with the next check, if the video is shown.
             handler.removeCallbacks(checkRunnable);
@@ -428,6 +440,16 @@ public final class VideoFullscreenButtonPatch {
         };
     }
 
+    private static boolean isPortrait(int orientation) {
+        return switch (orientation) {
+            case ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+                 ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT,
+                 ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
+                 ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT -> true;
+            default -> false;
+        };
+    }
+
     private static void stopOrientationRestorer() {
         OrientationEventListener listener = orientationRestorer;
         orientationRestorer = null;
@@ -469,15 +491,6 @@ public final class VideoFullscreenButtonPatch {
             }
         }
         decorView.setSystemUiVisibility(savedSystemUiVisibility);
-    }
-
-    private static void showButtonForAWhile() {
-        Host host = hostRef.get();
-        if (host == null || !fullscreen) return;
-        host.updatePosition();
-        host.setButtonShown(true);
-        handler.removeCallbacks(hideFullscreenButton);
-        handler.postDelayed(hideFullscreenButton, FULLSCREEN_BUTTON_SHOWN_MS);
     }
 
     // endregion
@@ -542,17 +555,6 @@ public final class VideoFullscreenButtonPatch {
             // Follows the video while the player is dragged or rotated.
             if (buttonShown) updatePosition();
             return true;
-        }
-
-        @Override
-        public boolean dispatchTouchEvent(MotionEvent event) {
-            if (super.dispatchTouchEvent(event)) return true;
-            // A tap on the video in full screen shows the button for a while. The touch still goes to the app,
-            // which shows its own controls.
-            if (fullscreen && event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                handler.post(VideoFullscreenButtonPatch::showButtonForAWhile);
-            }
-            return false;
         }
 
         @Override
