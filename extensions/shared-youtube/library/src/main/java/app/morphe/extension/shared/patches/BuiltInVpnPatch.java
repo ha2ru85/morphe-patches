@@ -306,7 +306,7 @@ public final class BuiltInVpnPatch {
             final boolean retry = port != 0 && !(ex instanceof PermanentStartException);
             retrying = retry;
             // Not printException, which can show a second toast with the same failure.
-            Logger.printInfo(() -> "Built-in VPN failed to start, blocking traffic. Retry: " + retry, ex);
+            Logger.printInfo(() -> "Built-in VPN failed to start, blocking traffic. Retry: " + retry + ", " + ex);
             String message = str("morphe_vpn_toast_start_failed", reason);
             Utils.showToastLong(retry ? message + "\n" + str("morphe_vpn_status_retrying") : message);
             if (retry) {
@@ -337,7 +337,7 @@ public final class BuiltInVpnPatch {
                 } catch (Throwable ex) {
                     startError = startFailureReason(ex);
                     final int attemptNumber = attempt + 1;
-                    Logger.printInfo(() -> "Built-in VPN retry " + attemptNumber + " failed", ex);
+                    Logger.printInfo(() -> "Built-in VPN retry " + attemptNumber + " failed: " + ex);
                 }
             }
         }, "morphe-vpn-retry");
@@ -372,7 +372,7 @@ public final class BuiltInVpnPatch {
             heldPort = socket;
             return port;
         } catch (Throwable ex) {
-            Logger.printInfo(() -> "Could not hold a port for the VPN helper", ex);
+            Logger.printInfo(() -> "Could not hold a port for the VPN helper: " + ex);
             if (socket != null) {
                 try {
                     Os.close(socket);
