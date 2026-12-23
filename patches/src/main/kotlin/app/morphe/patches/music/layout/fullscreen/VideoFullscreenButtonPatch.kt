@@ -14,6 +14,7 @@ import app.morphe.patches.music.misc.settings.PreferenceScreen
 import app.morphe.patches.music.misc.settings.settingsPatch
 import app.morphe.patches.music.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 import app.morphe.patches.music.shared.MusicActivityOnCreateFingerprint
+import app.morphe.patches.shared.misc.settings.preference.ListPreference
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/music/patches/VideoFullscreenButtonPatch;"
@@ -32,7 +33,8 @@ val videoFullscreenButtonPatch = patch(
 
     execute {
         PreferenceScreen.PLAYER.addPreferences(
-            SwitchPreference("morphe_music_video_fullscreen_button", summary = true)
+            SwitchPreference("morphe_music_video_fullscreen_button", summary = true),
+            ListPreference("morphe_music_video_fullscreen_button_position"),
         )
 
         MusicActivityOnCreateFingerprint.method.addInstruction(

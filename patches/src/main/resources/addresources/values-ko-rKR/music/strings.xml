@@ -461,6 +461,11 @@ Second \"item\" text"</string>
   <string name="morphe_music_video_fullscreen_button_summary">영상 모드일 때 영상 위에 버튼을 보여 줍니다. 누르면 가로로 전체 화면이 되고, 뒤로 가기나 버튼을 다시 누르면 돌아옵니다</string>
   <string name="morphe_music_video_fullscreen_button_enter">전체 화면</string>
   <string name="morphe_music_video_fullscreen_button_exit">전체 화면 종료</string>
+  <string name="morphe_music_video_fullscreen_button_position_title">버튼 위치</string>
+  <string name="morphe_music_video_fullscreen_button_position_entry_bottom_right">오른쪽 아래</string>
+  <string name="morphe_music_video_fullscreen_button_position_entry_top_right">오른쪽 위</string>
+  <string name="morphe_music_video_fullscreen_button_position_entry_bottom_left">왼쪽 아래</string>
+  <string name="morphe_music_video_fullscreen_button_position_entry_top_left">왼쪽 위</string>
   <!-- layout.theme.lightThemePatch -->
   <string name="morphe_music_light_theme_title">라이트 테마</string>
   <string name="morphe_music_theme_colors_summary">앱의 라이트 테마, 배경, 텍스트 및 강조 색상</string>

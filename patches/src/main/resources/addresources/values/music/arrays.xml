@@ -416,6 +416,19 @@
         <item>5</item>
     </string-array>
 
+    <string-array name="morphe_music_video_fullscreen_button_position_entries">
+        <item>@string/morphe_music_video_fullscreen_button_position_entry_bottom_right</item>
+        <item>@string/morphe_music_video_fullscreen_button_position_entry_top_right</item>
+        <item>@string/morphe_music_video_fullscreen_button_position_entry_bottom_left</item>
+        <item>@string/morphe_music_video_fullscreen_button_position_entry_top_left</item>
+    </string-array>
+    <string-array name="morphe_music_video_fullscreen_button_position_entry_values">
+        <item>BOTTOM_RIGHT</item>
+        <item>TOP_RIGHT</item>
+        <item>BOTTOM_LEFT</item>
+        <item>TOP_LEFT</item>
+    </string-array>
+
     <string-array name="morphe_music_smart_downloads_storage_mode_entries">
         <item>@string/morphe_music_smart_downloads_storage_mode_entry_save_storage</item>
         <item>@string/morphe_music_smart_downloads_storage_mode_entry_balanced</item>

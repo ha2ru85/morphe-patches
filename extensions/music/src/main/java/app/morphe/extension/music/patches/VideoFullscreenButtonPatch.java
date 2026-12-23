@@ -106,7 +106,36 @@ public final class VideoFullscreenButtonPatch {
         if (host != null && fullscreen) host.setButtonShown(false);
     };
 
+    /**
+     * Corner of the video, or of the screen in full screen, where the button sits.
+     * Left and right are as seen on the screen, also in right-to-left languages.
+     */
+    public enum ButtonPosition {
+        BOTTOM_RIGHT(false, false),
+        TOP_RIGHT(true, false),
+        BOTTOM_LEFT(false, true),
+        TOP_LEFT(true, true);
+
+        final boolean top;
+        final boolean left;
+
+        ButtonPosition(boolean top, boolean left) {
+            this.top = top;
+            this.left = left;
+        }
+    }
+
     private VideoFullscreenButtonPatch() {
+    }
+
+    private static ButtonPosition buttonPosition() {
+        try {
+            ButtonPosition position = Settings.VIDEO_FULLSCREEN_BUTTON_POSITION.get();
+            if (position != null) return position;
+        } catch (Exception ex) {
+            Logger.printException(() -> "buttonPosition failure", ex);
+        }
+        return ButtonPosition.BOTTOM_RIGHT;
     }
 
     /**
@@ -567,7 +596,7 @@ public final class VideoFullscreenButtonPatch {
         }
 
         /**
-         * Puts the button at the bottom end corner of the video, or of the screen in full screen.
+         * Puts the button at the chosen corner of the video, or of the screen in full screen.
          */
         void updatePosition() {
             final int width = getWidth();
@@ -575,26 +604,30 @@ public final class VideoFullscreenButtonPatch {
             final int size = button.getLayoutParams().width;
             if (width == 0 || height == 0) return;
 
-            float x;
-            float y;
+            final ButtonPosition position = buttonPosition();
+            // The area the button sits in a corner of: the screen in full screen, else the video.
+            int areaLeft = 0;
+            int areaTop = 0;
+            int areaWidth = width;
+            int areaHeight = height;
+            int margin = Dim.dp(FULLSCREEN_BUTTON_MARGIN_DP);
             View video = videoRef.get();
-            if (fullscreen || video == null || !video.isAttachedToWindow()) {
-                final int margin = Dim.dp(FULLSCREEN_BUTTON_MARGIN_DP);
-                x = width - size - margin;
-                y = height - size - margin;
-            } else {
+            if (!fullscreen && video != null && video.isAttachedToWindow()) {
                 getLocationInWindow(hostLocation);
                 video.getLocationInWindow(videoLocation);
                 videoRect.set(0, 0, video.getWidth(), video.getHeight());
-                final int left = videoLocation[0] - hostLocation[0];
-                final int top = videoLocation[1] - hostLocation[1];
-                final int margin = Dim.dp(BUTTON_MARGIN_DP);
-                x = left + videoRect.width() - size - margin;
-                y = top + videoRect.height() - size - margin;
+                areaLeft = videoLocation[0] - hostLocation[0];
+                areaTop = videoLocation[1] - hostLocation[1];
+                areaWidth = videoRect.width();
+                areaHeight = videoRect.height();
+                margin = Dim.dp(BUTTON_MARGIN_DP);
             }
-            if (getLayoutDirection() == LAYOUT_DIRECTION_RTL) {
-                x = width - size - x;
-            }
+            float x = position.left
+                    ? areaLeft + margin
+                    : areaLeft + areaWidth - size - margin;
+            float y = position.top
+                    ? areaTop + margin
+                    : areaTop + areaHeight - size - margin;
             x = Math.max(0, Math.min(x, width - size));
             y = Math.max(0, Math.min(y, height - size));
             if (button.getTranslationX() != x) button.setTranslationX(x);

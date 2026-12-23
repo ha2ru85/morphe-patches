@@ -104,13 +104,15 @@ public class VpnStatusPreference extends Preference {
         line(text, "morphe_vpn_status_handshake", age < 0
                 ? str("morphe_vpn_status_handshake_never")
                 : formatAge(age));
-        if (!status.isConnected()) {
+        if (!status.isHandshakeFresh()) {
             String reason = status.transportError != null
                     ? str("morphe_vpn_status_error_transport", status.transportError)
                     : age < 0
                     ? str("morphe_vpn_status_error_no_handshake")
                     : str("morphe_vpn_status_error_stale");
             line(text, "morphe_vpn_status_reason", reason);
+        } else if (status.dnsFailureReason() != null) {
+            line(text, "morphe_vpn_status_reason", status.dnsFailureReason());
         }
 
         line(text, "morphe_vpn_status_protocol", status.transport.name());
@@ -118,6 +120,7 @@ public class VpnStatusPreference extends Preference {
             line(text, "morphe_vpn_status_server", status.endpoint);
         }
         line(text, "morphe_vpn_status_traffic", formatBytes(status.rxBytes), formatBytes(status.txBytes));
+        line(text, "morphe_vpn_status_dns", describeDns(status));
 
         if (status.publicIp != null) {
             StringBuilder where = new StringBuilder(status.publicIp);
@@ -136,6 +139,24 @@ public class VpnStatusPreference extends Preference {
         // Remove the last line break.
         if (text.length() > 0) text.setLength(text.length() - 1);
         return text.toString();
+    }
+
+    private static String describeDns(BuiltInVpnPatch.Status status) {
+        if (!status.dnsChecked) {
+            return str("morphe_vpn_status_dns_not_checked");
+        }
+        String protocol = status.dnsProtocol == null
+                ? ""
+                : status.dnsProtocol.toUpperCase(Locale.ENGLISH);
+        if (!status.dnsOk) {
+            String detail = status.dnsPrimaryError != null ? status.dnsPrimaryError : "";
+            return str("morphe_vpn_status_dns_failed", String.valueOf(status.dnsPrimary), detail);
+        }
+        if (status.dnsFallback) {
+            return str("morphe_vpn_status_dns_backup", status.dnsServer, protocol,
+                    String.valueOf(status.dnsPrimary));
+        }
+        return str("morphe_vpn_status_dns_ok", status.dnsServer, protocol);
     }
 
     private static void line(StringBuilder text, String key, Object... args) {

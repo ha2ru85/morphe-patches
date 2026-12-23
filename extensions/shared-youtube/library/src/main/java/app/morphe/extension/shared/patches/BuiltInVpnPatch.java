@@ -114,9 +114,34 @@ public final class BuiltInVpnPatch {
         public final String publicIpOrg;
         @Nullable
         public final String publicIpError;
+        /** True when the DNS check ran and the helper answered it. */
+        public final boolean dnsChecked;
+        /** True when some DNS server answered, through the tunnel. */
+        public final boolean dnsOk;
+        /** The server that answered, and whether it is a backup server. */
+        @Nullable
+        public final String dnsServer;
+        @Nullable
+        public final String dnsProtocol;
+        public final boolean dnsFallback;
+        /** The configuration's DNS server, and why it did not answer, if it did not. */
+        @Nullable
+        public final String dnsPrimary;
+        @Nullable
+        public final String dnsPrimaryError;
+        /** Whether a connection to a fixed address, with no DNS, went through the tunnel. */
+        public final boolean directOk;
+        @Nullable
+        public final String directError;
 
         Status(boolean enabled, @Nullable String startError, Transport transport,
                @Nullable JSONObject tunnel, @Nullable JSONObject ip, boolean helperNotAnswering) {
+            this(enabled, startError, transport, tunnel, ip, null, helperNotAnswering);
+        }
+
+        Status(boolean enabled, @Nullable String startError, Transport transport,
+               @Nullable JSONObject tunnel, @Nullable JSONObject ip, @Nullable JSONObject dns,
+               boolean helperNotAnswering) {
             this.enabled = enabled;
             this.startError = startError;
             this.transport = transport;
@@ -132,6 +157,15 @@ public final class BuiltInVpnPatch {
             this.publicIpCity = optString(ip, "city");
             this.publicIpOrg = optString(ip, "org");
             this.publicIpError = optString(ip, "error");
+            this.dnsChecked = dns != null;
+            this.dnsOk = dns != null && dns.optBoolean("ok");
+            this.dnsServer = optString(dns, "server");
+            this.dnsProtocol = optString(dns, "protocol");
+            this.dnsFallback = dns != null && dns.optBoolean("fallback");
+            this.dnsPrimary = optString(dns, "primary");
+            this.dnsPrimaryError = optString(dns, "primary_error");
+            this.directOk = dns != null && dns.optBoolean("direct_ok");
+            this.directError = optString(dns, "direct_error");
         }
 
         /** Seconds since the last handshake, or -1 if none has completed. */
@@ -145,8 +179,29 @@ public final class BuiltInVpnPatch {
          * sends traffic every 25 seconds, so a working tunnel has a handshake from the last few minutes.
          */
         public boolean isConnected() {
+            return isHandshakeFresh() && (!dnsChecked || dnsOk);
+        }
+
+        /** True when the server answered WireGuard recently, whatever DNS does. */
+        public boolean isHandshakeFresh() {
             long age = secondsSinceHandshake();
             return startError == null && !helperNotAnswering && age >= 0 && age <= HANDSHAKE_FRESH_SECONDS;
+        }
+
+        /**
+         * Why names cannot be looked up, for a tunnel whose server answers WireGuard
+         * but no DNS server answers. Null when DNS works or was not checked.
+         */
+        @Nullable
+        public String dnsFailureReason() {
+            if (!dnsChecked || dnsOk) return null;
+            return dnsFailureReason(directOk);
+        }
+
+        static String dnsFailureReason(boolean directOk) {
+            return directOk
+                    ? str("morphe_vpn_status_error_dns")
+                    : str("morphe_vpn_status_error_no_traffic");
         }
 
         @Nullable
@@ -165,6 +220,8 @@ public final class BuiltInVpnPatch {
     private static final long STATUS_TIMEOUT_SECONDS = 3;
     /** The helper gives up on the address lookup after 12 seconds per service. */
     private static final long IP_TIMEOUT_SECONDS = 30;
+    /** The helper asks every DNS server at once, for up to 8 seconds. */
+    private static final long DNS_TIMEOUT_SECONDS = 15;
     /** Nothing listens here, so requests fail when the tunnel could not start. */
     private static final Endpoint CLOSED_ENDPOINT = new Endpoint("127.0.0.1", 1, "", "");
 
@@ -303,8 +360,7 @@ public final class BuiltInVpnPatch {
             while (System.currentTimeMillis() < deadline) {
                 tunnel = sendCommand("STATUS", STATUS_TIMEOUT_SECONDS);
                 if (tunnel != null && tunnel.optLong("last_handshake") > 0) {
-                    Utils.showToastShort(str("morphe_vpn_toast_connected",
-                            VPN_TRANSPORT.get().helperName.toUpperCase(java.util.Locale.ENGLISH)));
+                    showDnsResult();
                     return;
                 }
                 //noinspection BusyWait
@@ -326,11 +382,36 @@ public final class BuiltInVpnPatch {
     }
 
     /**
+     * After the first handshake: the server answers, but the app works only if names can be
+     * looked up too, so the start toast says connected only once a DNS server answered.
+     */
+    private static void showDnsResult() {
+        String transport = VPN_TRANSPORT.get().helperName.toUpperCase(java.util.Locale.ENGLISH);
+        JSONObject dns = sendCommand("DNS", DNS_TIMEOUT_SECONDS);
+        if (dns == null) {
+            // The check did not finish; the handshake alone is what is known.
+            Utils.showToastShort(str("morphe_vpn_toast_connected", transport));
+            return;
+        }
+        if (!dns.optBoolean("ok")) {
+            Utils.showToastLong(str("morphe_vpn_toast_not_connected",
+                    Status.dnsFailureReason(dns.optBoolean("direct_ok"))));
+            return;
+        }
+        if (dns.optBoolean("fallback")) {
+            Utils.showToastLong(str("morphe_vpn_toast_connected_backup_dns",
+                    transport, dns.optString("server"), dns.optString("primary")));
+            return;
+        }
+        Utils.showToastShort(str("morphe_vpn_toast_connected", transport));
+    }
+
+    /**
      * Checks the tunnel for the settings screen, starting it if it has not started yet.
      * Runs network requests, so call it off the main thread.
      *
-     * @param lookUpPublicIp Also asks an address lookup service, through the tunnel,
-     *                       which address the internet sees.
+     * @param lookUpPublicIp Also checks the DNS servers, and asks an address lookup service,
+     *                       through the tunnel, which address the internet sees.
      */
     public static Status checkStatus(boolean lookUpPublicIp) {
         Utils.verifyOffMainThread();
@@ -346,10 +427,13 @@ public final class BuiltInVpnPatch {
         }
 
         JSONObject tunnel = sendCommand("STATUS", STATUS_TIMEOUT_SECONDS);
+        JSONObject dns = lookUpPublicIp && tunnel != null
+                ? sendCommand("DNS", DNS_TIMEOUT_SECONDS)
+                : null;
         JSONObject ip = lookUpPublicIp && tunnel != null
                 ? sendCommand("IP", IP_TIMEOUT_SECONDS)
                 : null;
-        return new Status(true, null, transport, tunnel, ip, tunnel == null);
+        return new Status(true, null, transport, tunnel, ip, dns, tunnel == null);
     }
 
     /** Reads the helper's answers for the life of the app. */

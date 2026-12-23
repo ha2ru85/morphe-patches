@@ -342,7 +342,7 @@ AI에게 더 짧은 코드를 요청하거나, 코드를 나누어 붙여넣으�
   <string name="morphe_vpn_transport_entry_tcp">WireGuard (TCP)</string>
   <string name="morphe_vpn_transport_entry_stealth">Stealth (TLS, 443번 포트)</string>
   <string name="morphe_vpn_status_title">VPN 상태 확인</string>
-  <string name="morphe_vpn_status_summary">터널 연결 여부, 서버가 마지막으로 응답한 시간, 공인 IP를 보여줍니다</string>
+  <string name="morphe_vpn_status_summary">터널 연결 여부, 서버가 마지막으로 응답한 시간, DNS 응답 여부, 공인 IP를 보여줍니다</string>
   <string name="morphe_vpn_status_checking">VPN 상태를 확인하는 중…</string>
   <string name="morphe_vpn_status_title_connected">VPN 연결됨</string>
   <string name="morphe_vpn_status_title_not_connected">VPN 연결 안 됨</string>
@@ -372,6 +372,14 @@ AI에게 더 짧은 코드를 요청하거나, 코드를 나누어 붙여넣으�
   <string name="morphe_vpn_toast_connected">내장 VPN 연결됨 (%s)</string>
   <string name="morphe_vpn_toast_not_connected">내장 VPN 연결 안 됨: %s</string>
   <string name="morphe_vpn_toast_start_failed">내장 VPN 시작 실패: %s</string>
+  <string name="morphe_vpn_status_dns">DNS: %s</string>
+  <string name="morphe_vpn_status_dns_ok">%1$s 응답함 (%2$s)</string>
+  <string name="morphe_vpn_status_dns_backup">예비 DNS %1$s 응답함 (%2$s). 설정의 DNS %3$s는 응답 없음</string>
+  <string name="morphe_vpn_status_dns_failed">응답한 서버 없음. %1$s: %2$s</string>
+  <string name="morphe_vpn_status_dns_not_checked">확인하지 않음</string>
+  <string name="morphe_vpn_status_error_dns">DNS 응답 없음. 서버와는 연결됐지만 터널 안의 DNS 서버가 하나도 응답하지 않아 앱이 서버 주소를 찾지 못합니다. 다른 서버의 설정을 써 보세요</string>
+  <string name="morphe_vpn_status_error_no_traffic">서버와 핸드셰이크는 되지만 터널로 데이터가 돌아오지 않습니다. 같은 설정을 다른 기기에서 동시에 쓰고 있다면 그쪽을 끄거나, 새 설정을 만들어 쓰세요</string>
+  <string name="morphe_vpn_toast_connected_backup_dns">내장 VPN 연결됨 (%1$s). %3$s가 응답하지 않아 예비 DNS %2$s 사용 중</string>
   <!-- ad.hideFullscreenAdsPatch -->
   <string name="morphe_hide_fullscreen_ads_title">전체 화면 광고 숨기기</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title.

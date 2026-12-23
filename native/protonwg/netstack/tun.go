@@ -51,6 +51,7 @@ type netTun struct {
 	mtu            int
 	dnsServers     []netip.Addr
 	hasV4, hasV6   bool
+	dns            dnsState
 }
 
 type Net netTun
@@ -68,6 +69,7 @@ func CreateNetTUN(localAddresses, dnsServers []netip.Addr, mtu int) (tun.Device,
 		incomingPacket: make(chan *buffer.View),
 		dnsServers:     dnsServers,
 		mtu:            mtu,
+		dns:            dnsState{cache: map[dnsCacheKey]dnsCacheEntry{}},
 	}
 	sackEnabledOpt := tcpip.TCPSACKEnabled(true) // TCP SACK is disabled by default
 	tcpipErr := dev.stack.SetTransportProtocolOption(tcp.ProtocolNumber, &sackEnabledOpt)
@@ -645,59 +647,94 @@ func dnsStreamRoundTrip(c net.Conn, id uint16, query dnsmessage.Question, b []by
 	return p, h, nil
 }
 
-func (tnet *Net) exchange(ctx context.Context, server netip.Addr, q dnsmessage.Question, timeout time.Duration) (dnsmessage.Parser, dnsmessage.Header, error) {
+// exchange asks one server. It tries UDP first and then TCP, so a server, or a path through
+// the tunnel, that drops UDP packets still answers. It also uses TCP when the UDP answer was
+// cut short. The answer names the protocol that worked.
+func (tnet *Net) exchange(ctx context.Context, server netip.Addr, q dnsmessage.Question, udpTimeout, tcpTimeout time.Duration) (dnsmessage.Parser, dnsmessage.Header, string, error) {
 	q.Class = dnsmessage.ClassINET
 	id, udpReq, tcpReq, err := newRequest(q)
 	if err != nil {
-		return dnsmessage.Parser{}, dnsmessage.Header{}, errCannotMarshalDNSMessage
+		return dnsmessage.Parser{}, dnsmessage.Header{}, "", errCannotMarshalDNSMessage
 	}
 
+	var udpErr error
 	for _, useUDP := range []bool{true, false} {
-		ctx, cancel := context.WithDeadline(ctx, time.Now().Add(timeout))
-		defer cancel()
-
-		var c net.Conn
-		var err error
-		if useUDP {
-			c, err = tnet.DialUDPAddrPort(netip.AddrPort{}, netip.AddrPortFrom(server, 53))
-		} else {
-			c, err = tnet.DialContextTCPAddrPort(ctx, netip.AddrPortFrom(server, 53))
-		}
-
-		if err != nil {
-			return dnsmessage.Parser{}, dnsmessage.Header{}, err
-		}
-		if d, ok := ctx.Deadline(); ok && !d.IsZero() {
-			err := c.SetDeadline(d)
-			if err != nil {
-				return dnsmessage.Parser{}, dnsmessage.Header{}, err
-			}
-		}
-		var p dnsmessage.Parser
-		var h dnsmessage.Header
-		if useUDP {
-			p, h, err = dnsPacketRoundTrip(c, id, q, udpReq)
-		} else {
-			p, h, err = dnsStreamRoundTrip(c, id, q, tcpReq)
-		}
-		c.Close()
-		if err != nil {
-			if err == context.Canceled {
-				err = errCanceled
-			} else if err == context.DeadlineExceeded {
-				err = errTimeout
-			}
-			return dnsmessage.Parser{}, dnsmessage.Header{}, err
-		}
-		if err := p.SkipQuestion(); err != dnsmessage.ErrSectionDone {
-			return dnsmessage.Parser{}, dnsmessage.Header{}, errInvalidDNSResponse
-		}
-		if h.Truncated {
+		if useUDP && udpTimeout <= 0 {
 			continue
 		}
-		return p, h, nil
+		if !useUDP && tcpTimeout <= 0 {
+			break
+		}
+		timeout := tcpTimeout
+		protocol := "tcp"
+		if useUDP {
+			timeout = udpTimeout
+			protocol = "udp"
+		}
+		p, h, err := tnet.exchangeOnce(ctx, server, id, q, useUDP, udpReq, tcpReq, timeout)
+		if err != nil {
+			if useUDP {
+				udpErr = err
+				continue
+			}
+			if udpErr != nil {
+				err = fmt.Errorf("udp: %v; tcp: %v", udpErr, err)
+			}
+			return dnsmessage.Parser{}, dnsmessage.Header{}, protocol, err
+		}
+		if err := p.SkipQuestion(); err != dnsmessage.ErrSectionDone {
+			return dnsmessage.Parser{}, dnsmessage.Header{}, protocol, errInvalidDNSResponse
+		}
+		if h.Truncated && useUDP {
+			continue
+		}
+		return p, h, protocol, nil
 	}
-	return dnsmessage.Parser{}, dnsmessage.Header{}, errNoAnswerFromDNSServer
+	if udpErr != nil {
+		return dnsmessage.Parser{}, dnsmessage.Header{}, "udp", udpErr
+	}
+	return dnsmessage.Parser{}, dnsmessage.Header{}, "", errNoAnswerFromDNSServer
+}
+
+func (tnet *Net) exchangeOnce(ctx context.Context, server netip.Addr, id uint16, q dnsmessage.Question, useUDP bool, udpReq, tcpReq []byte, timeout time.Duration) (dnsmessage.Parser, dnsmessage.Header, error) {
+	ctx, cancel := context.WithDeadline(ctx, time.Now().Add(timeout))
+	defer cancel()
+
+	var c net.Conn
+	var err error
+	if useUDP {
+		c, err = tnet.DialUDPAddrPort(netip.AddrPort{}, netip.AddrPortFrom(server, 53))
+	} else {
+		c, err = tnet.DialContextTCPAddrPort(ctx, netip.AddrPortFrom(server, 53))
+	}
+	if err != nil {
+		if ctx.Err() == context.DeadlineExceeded {
+			err = errTimeout
+		}
+		return dnsmessage.Parser{}, dnsmessage.Header{}, err
+	}
+	defer c.Close()
+	if d, ok := ctx.Deadline(); ok && !d.IsZero() {
+		if err := c.SetDeadline(d); err != nil {
+			return dnsmessage.Parser{}, dnsmessage.Header{}, err
+		}
+	}
+	var p dnsmessage.Parser
+	var h dnsmessage.Header
+	if useUDP {
+		p, h, err = dnsPacketRoundTrip(c, id, q, udpReq)
+	} else {
+		p, h, err = dnsStreamRoundTrip(c, id, q, tcpReq)
+	}
+	if err != nil {
+		if err == context.Canceled {
+			err = errCanceled
+		} else if err == context.DeadlineExceeded {
+			err = errTimeout
+		}
+		return dnsmessage.Parser{}, dnsmessage.Header{}, err
+	}
+	return p, h, nil
 }
 
 func checkHeader(p *dnsmessage.Parser, h dnsmessage.Header) error {
@@ -738,6 +775,8 @@ func skipToAnswer(p *dnsmessage.Parser, qtype dnsmessage.Type) error {
 	}
 }
 
+// tryOneName asks the servers in turn, starting with the one that answered last, until one
+// gives an answer. A "no such host" answer is final, so a blocked name stays blocked.
 func (tnet *Net) tryOneName(ctx context.Context, name string, qtype dnsmessage.Type) (dnsmessage.Parser, string, error) {
 	var lastErr error
 
@@ -751,56 +790,67 @@ func (tnet *Net) tryOneName(ctx context.Context, name string, qtype dnsmessage.T
 		Class: dnsmessage.ClassINET,
 	}
 
-	for i := 0; i < 2; i++ {
-		for _, server := range tnet.dnsServers {
-			p, h, err := tnet.exchange(ctx, server, q, time.Second*5)
-			if err != nil {
-				dnsErr := &net.DNSError{
-					Err:    err.Error(),
-					Name:   name,
-					Server: server.String(),
-				}
-				if nerr, ok := err.(net.Error); ok && nerr.Timeout() {
-					dnsErr.IsTimeout = true
-				}
-				if _, ok := err.(*net.OpError); ok {
-					dnsErr.IsTemporary = true
-				}
-				lastErr = dnsErr
-				continue
-			}
-
-			if err := checkHeader(&p, h); err != nil {
-				dnsErr := &net.DNSError{
-					Err:    err.Error(),
-					Name:   name,
-					Server: server.String(),
-				}
-				if err == errServerTemporarilyMisbehaving {
-					dnsErr.IsTemporary = true
-				}
-				if err == errNoSuchHost {
-					dnsErr.IsNotFound = true
-					return p, server.String(), dnsErr
-				}
-				lastErr = dnsErr
-				continue
-			}
-
-			err = skipToAnswer(&p, qtype)
-			if err == nil {
-				return p, server.String(), nil
-			}
-			lastErr = &net.DNSError{
+	servers, first := tnet.dnsOrder()
+	for i := range servers {
+		index := (first + i) % len(servers)
+		server := servers[index]
+		if ctx.Err() != nil {
+			break
+		}
+		p, h, protocol, err := tnet.exchange(ctx, server, q, dnsUDPTimeout, dnsTCPTimeout)
+		if err != nil {
+			dnsErr := &net.DNSError{
 				Err:    err.Error(),
 				Name:   name,
 				Server: server.String(),
 			}
-			if err == errNoSuchHost {
-				lastErr.(*net.DNSError).IsNotFound = true
-				return p, server.String(), lastErr
+			if nerr, ok := err.(net.Error); ok && nerr.Timeout() {
+				dnsErr.IsTimeout = true
 			}
+			if _, ok := err.(*net.OpError); ok {
+				dnsErr.IsTemporary = true
+			}
+			lastErr = dnsErr
+			tnet.dnsFailed(index, dnsErr)
+			continue
 		}
+
+		if err := checkHeader(&p, h); err != nil {
+			dnsErr := &net.DNSError{
+				Err:    err.Error(),
+				Name:   name,
+				Server: server.String(),
+			}
+			if err == errServerTemporarilyMisbehaving {
+				dnsErr.IsTemporary = true
+			}
+			if err == errNoSuchHost {
+				dnsErr.IsNotFound = true
+				tnet.dnsAnswered(index, protocol)
+				return p, server.String(), dnsErr
+			}
+			lastErr = dnsErr
+			tnet.dnsFailed(index, dnsErr)
+			continue
+		}
+
+		tnet.dnsAnswered(index, protocol)
+		err = skipToAnswer(&p, qtype)
+		if err == nil {
+			return p, server.String(), nil
+		}
+		lastErr = &net.DNSError{
+			Err:    err.Error(),
+			Name:   name,
+			Server: server.String(),
+		}
+		if err == errNoSuchHost {
+			lastErr.(*net.DNSError).IsNotFound = true
+			return p, server.String(), lastErr
+		}
+	}
+	if lastErr == nil {
+		lastErr = &net.DNSError{Err: errNoAnswerFromDNSServer.Error(), Name: name}
 	}
 	return dnsmessage.Parser{}, "", lastErr
 }
@@ -821,6 +871,9 @@ func (tnet *Net) LookupContextHost(ctx context.Context, host string) ([]string, 
 
 	if !isDomainName(host) {
 		return nil, &net.DNSError{Err: errNoSuchHost.Error(), Name: host, IsNotFound: true}
+	}
+	if cached, ok := tnet.cachedLookup(host); ok {
+		return cached, nil
 	}
 	type result struct {
 		p      dnsmessage.Parser
@@ -923,6 +976,9 @@ func (tnet *Net) LookupContextHost(ctx context.Context, host string) ([]string, 
 	saddrs := make([]string, 0, len(addrs))
 	for _, ip := range addrs {
 		saddrs = append(saddrs, ip.String())
+	}
+	if len(saddrs) > 0 {
+		tnet.cacheLookup(host, saddrs)
 	}
 	return saddrs, nil
 }

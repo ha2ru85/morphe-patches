@@ -18,7 +18,12 @@
 //   - After READY, stdin takes commands, one per line, each answered by one stdout line:
 //     "STATUS <id>" -> "STATUS <id> <json>" with the tunnel state (see tunnelStatus), and
 //     "IP <id>"     -> "IP <id> <json>" with the public address seen through the tunnel
-//     (see publicIP). Answers may come in any order; the id matches them to their command.
+//     (see publicIP), and
+//     "DNS <id>"    -> "DNS <id> <json>" with a fresh check of the DNS servers (see checkDNS).
+//     Answers may come in any order; the id matches them to their command.
+//   - Names are resolved inside the tunnel: by the configuration's DNS servers (Proton's
+//     10.2.0.1 if it names none), then, if those do not answer, by public resolvers
+//     (backupDNS). Each server is tried over UDP and then TCP. Nothing leaves outside the tunnel.
 //   - The process exits when stdin is closed, so it never outlives the app.
 package main
 
@@ -142,9 +147,11 @@ func serveCommands(stdin *bufio.Reader, dev *device.Device, tnet *netstack.Net, 
 		if command, id, ok := strings.Cut(strings.TrimSpace(line), " "); ok {
 			switch command {
 			case "STATUS":
-				writeJSON("STATUS", id, tunnelStatus(dev, transport))
+				writeJSON("STATUS", id, tunnelStatus(dev, tnet, transport))
 			case "IP":
 				go writeJSON("IP", id, publicIP(tnet))
+			case "DNS":
+				go writeJSON("DNS", id, checkDNS(tnet))
 			}
 		}
 		if err != nil {
@@ -174,10 +181,25 @@ type statusReply struct {
 	TransportError   string `json:"transport_error,omitempty"`
 	TransportErrorAt int64  `json:"transport_error_at,omitempty"`
 	Error            string `json:"error,omitempty"`
+	// The DNS server names are resolved with now, the protocol it last answered on, whether
+	// it is a backup server, and the last DNS failure with its Unix seconds.
+	DNSServer      string `json:"dns_server,omitempty"`
+	DNSProtocol    string `json:"dns_protocol,omitempty"`
+	DNSFallback    bool   `json:"dns_fallback,omitempty"`
+	DNSLastError   string `json:"dns_last_error,omitempty"`
+	DNSLastErrorAt int64  `json:"dns_last_error_at,omitempty"`
 }
 
-func tunnelStatus(dev *device.Device, transport string) statusReply {
+func tunnelStatus(dev *device.Device, tnet *netstack.Net, transport string) statusReply {
 	reply := statusReply{Transport: transport}
+	dns := tnet.DNSState()
+	reply.DNSServer = dns.Server
+	reply.DNSProtocol = dns.Protocol
+	reply.DNSFallback = dns.Fallback
+	reply.DNSLastError = dns.LastError
+	if !dns.LastErrorAt.IsZero() {
+		reply.DNSLastErrorAt = dns.LastErrorAt.Unix()
+	}
 	uapi, err := dev.IpcGet()
 	if err != nil {
 		reply.Error = err.Error()
@@ -206,6 +228,129 @@ func tunnelStatus(dev *device.Device, transport string) statusReply {
 		reply.TransportErrorAt = health.transportErrorAt.Unix()
 	}
 	health.Unlock()
+	return reply
+}
+
+// backupDNS are asked, through the tunnel, when the configuration's servers do not answer:
+// Cloudflare, Quad9 and Google.
+var backupDNS = []netip.Addr{
+	netip.MustParseAddr("1.1.1.1"),
+	netip.MustParseAddr("9.9.9.9"),
+	netip.MustParseAddr("8.8.8.8"),
+}
+
+// dnsCheckName is the name the DNS check looks up: the app's own server.
+const dnsCheckName = "music.youtube.com"
+
+// dnsServerList is the configuration's servers, then the backup servers of the address
+// families the tunnel has, without repeats.
+func dnsServerList(configured []netip.Addr, addresses []netip.Addr) []netip.Addr {
+	hasV4 := false
+	for _, a := range addresses {
+		if a.Is4() {
+			hasV4 = true
+		}
+	}
+	var list []netip.Addr
+	seen := map[netip.Addr]bool{}
+	add := func(a netip.Addr) {
+		if !seen[a] {
+			seen[a] = true
+			list = append(list, a)
+		}
+	}
+	for _, a := range configured {
+		add(a)
+	}
+	if hasV4 {
+		for _, a := range backupDNS {
+			add(a)
+		}
+	}
+	return list
+}
+
+type dnsServerResult struct {
+	Server   string   `json:"server"`
+	OK       bool     `json:"ok"`
+	Protocol string   `json:"protocol,omitempty"`
+	Millis   int64    `json:"ms,omitempty"`
+	Addrs    []string `json:"addrs,omitempty"`
+	Error    string   `json:"error,omitempty"`
+}
+
+type dnsReply struct {
+	// True when some server answered.
+	OK bool `json:"ok"`
+	// The server that answered: the first of the list that did, and whether it is a backup.
+	Server   string `json:"server,omitempty"`
+	Protocol string `json:"protocol,omitempty"`
+	Fallback bool   `json:"fallback,omitempty"`
+	// The configuration's first server, and why it failed if it did.
+	Primary      string `json:"primary,omitempty"`
+	PrimaryError string `json:"primary_error,omitempty"`
+	// Whether a TCP connection to a fixed address, with no DNS, goes through the tunnel.
+	DirectOK    bool              `json:"direct_ok"`
+	DirectError string            `json:"direct_error,omitempty"`
+	Servers     []dnsServerResult `json:"servers"`
+	Name        string            `json:"name"`
+}
+
+// checkDNS asks every server, at once and without the cache, for the app's own name, and
+// opens a TCP connection to 1.1.1.1:443 with no DNS, to tell a DNS problem from a tunnel
+// that carries nothing.
+func checkDNS(tnet *netstack.Net) dnsReply {
+	servers := tnet.DNSServers()
+	reply := dnsReply{Name: dnsCheckName, Servers: make([]dnsServerResult, len(servers))}
+	if len(servers) > 0 {
+		reply.Primary = servers[0].String()
+	}
+
+	var wg sync.WaitGroup
+	for i, server := range servers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+			defer cancel()
+			start := time.Now()
+			addrs, protocol, err := tnet.ProbeDNS(ctx, server, dnsCheckName, false)
+			result := dnsServerResult{Server: server.String(), Protocol: protocol, Millis: time.Since(start).Milliseconds()}
+			if err != nil {
+				result.Error = err.Error()
+			} else {
+				result.OK = true
+				for _, a := range addrs {
+					result.Addrs = append(result.Addrs, a.String())
+				}
+			}
+			reply.Servers[i] = result
+		}()
+	}
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+		defer cancel()
+		if err := tnet.ProbeTCP(ctx, netip.MustParseAddrPort("1.1.1.1:443")); err != nil {
+			reply.DirectError = err.Error()
+		} else {
+			reply.DirectOK = true
+		}
+	}()
+	wg.Wait()
+
+	for i, result := range reply.Servers {
+		if i == 0 && !result.OK {
+			reply.PrimaryError = result.Error
+		}
+		if result.OK && !reply.OK {
+			reply.OK = true
+			reply.Server = result.Server
+			reply.Protocol = result.Protocol
+			reply.Fallback = i != 0
+		}
+	}
 	return reply
 }
 
@@ -298,7 +443,7 @@ func startTunnel(cfg *wgConfig, transport string) (*netstack.Net, *device.Device
 		dns = []netip.Addr{netip.MustParseAddr("10.2.0.1")} // Proton's in-tunnel resolver.
 	}
 
-	tunDev, tnet, err := netstack.CreateNetTUN(cfg.addresses, dns, mtu)
+	tunDev, tnet, err := netstack.CreateNetTUN(cfg.addresses, dnsServerList(dns, cfg.addresses), mtu)
 	if err != nil {
 		return nil, nil, err
 	}

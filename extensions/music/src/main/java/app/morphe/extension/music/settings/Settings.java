@@ -23,6 +23,7 @@ import app.morphe.extension.music.patches.CrossfadePatch.FadeCurve;
 import app.morphe.extension.music.patches.CrossfadePatch.PauseFadeDuration;
 import app.morphe.extension.music.patches.CrossfadePatch.SeekCrossfadeDuration;
 import app.morphe.extension.music.patches.PlaylistTrackTapPatch.TapAction;
+import app.morphe.extension.music.patches.VideoFullscreenButtonPatch.ButtonPosition;
 import app.morphe.extension.music.patches.animatedartwork.AnimatedArtworkPatch.ArtworkSource;
 import app.morphe.extension.music.patches.lyrics.derive.AiProtocol;
 import app.morphe.extension.music.patches.lyrics.derive.CoverStyleConfig;
@@ -87,6 +88,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final EnumSetting<StartPage> CHANGE_START_PAGE = new EnumSetting<>("morphe_change_start_page", StartPage.DEFAULT, true);
     public static final BooleanSetting FORCE_PORTRAIT_ORIENTATION = new BooleanSetting("morphe_music_force_portrait_orientation", FALSE, true);
     public static final BooleanSetting VIDEO_FULLSCREEN_BUTTON = new BooleanSetting("morphe_music_video_fullscreen_button", TRUE);
+    public static final EnumSetting<ButtonPosition> VIDEO_FULLSCREEN_BUTTON_POSITION = new EnumSetting<>("morphe_music_video_fullscreen_button_position", ButtonPosition.BOTTOM_RIGHT, parent(VIDEO_FULLSCREEN_BUTTON));
     public static final EnumSetting<HeaderLogo> HEADER_LOGO = new EnumSetting<>("morphe_header_logo", HeaderLogo.DEFAULT, true);
 
     // Custom filter
