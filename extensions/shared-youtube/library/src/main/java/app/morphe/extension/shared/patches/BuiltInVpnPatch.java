@@ -13,6 +13,8 @@ import static app.morphe.extension.shared.settings.SharedYouTubeSettings.VPN_TRA
 import static app.morphe.extension.shared.StringRef.str;
 
 import android.content.Context;
+import android.system.Os;
+import android.system.OsConstants;
 
 import androidx.annotation.Nullable;
 
@@ -20,8 +22,12 @@ import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileDescriptor;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Map;
@@ -46,7 +52,9 @@ import app.morphe.extension.shared.Utils;
  * Cronet traffic goes through the tunnel; the rest of the device is not affected.
  * <p>
  * If the tunnel cannot start, the proxy points at a closed port, so the app's traffic fails
- * instead of leaking outside the tunnel.
+ * instead of leaking outside the tunnel. The start is then tried again in the background.
+ * Cronet keeps the proxy address it was built with, so the helper must come up at that same
+ * address: {@link #holdPort()} keeps the port for this app from before the first start.
  */
 @SuppressWarnings("unused")
 public final class BuiltInVpnPatch {
@@ -213,6 +221,10 @@ public final class BuiltInVpnPatch {
     }
 
     private static final String HELPER_FILE_NAME = "libprotonwg.so";
+    private static final String ANSWER_READY = "READY ";
+    private static final String ANSWER_ERROR = "ERROR ";
+    /** Start of an error message about the configuration itself. */
+    private static final String ERROR_DETAIL_CONFIG = "config: ";
     private static final long START_TIMEOUT_SECONDS = 10;
     /** How long the start check waits for the first handshake. */
     private static final long FIRST_HANDSHAKE_TIMEOUT_MILLIS = 15_000;
@@ -222,19 +234,30 @@ public final class BuiltInVpnPatch {
     private static final long IP_TIMEOUT_SECONDS = 30;
     /** The helper asks every DNS server at once, for up to 8 seconds. */
     private static final long DNS_TIMEOUT_SECONDS = 15;
+    private static final String LOCAL_HOST = "127.0.0.1";
+    private static final String PROXY_USERNAME = "morphe";
     /** Nothing listens here, so requests fail when the tunnel could not start. */
-    private static final Endpoint CLOSED_ENDPOINT = new Endpoint("127.0.0.1", 1, "", "");
+    private static final int CLOSED_PORT = 1;
+    /** Waits between start attempts. The last one repeats. */
+    private static final int[] RETRY_DELAYS_SECONDS = {3, 5, 10, 20, 30, 60};
+    /** Linux value of SO_REUSEPORT on every Android ABI. OsConstants does not have it. */
+    private static final int SO_REUSEPORT = 15;
 
     @Nullable
     private static volatile Endpoint endpoint;
+    /** Holds the proxy port for the life of the app. See {@link #holdPort()}. */
+    @Nullable
+    private static FileDescriptor heldPort;
     /** Kept open for the life of the app: the helper exits when it closes. */
     @Nullable
-    private static OutputStream helperStdin;
+    private static volatile OutputStream helperStdin;
     @Nullable
     private static Process helper;
     /** Why the tunnel did not start, or null if it started or has not been started. */
     @Nullable
     private static volatile String startError;
+    /** True while a failed start is being tried again in the background. */
+    private static volatile boolean retrying;
 
     /** Answers of the helper to STATUS and IP commands, by command id. */
     private static final Map<Integer, BlockingQueue<String>> pendingAnswers = new ConcurrentHashMap<>();
@@ -266,36 +289,137 @@ public final class BuiltInVpnPatch {
         }
     }
 
+    /** True when the tunnel did not start and is being started again in the background. */
+    public static boolean isRetrying() {
+        return retrying;
+    }
+
     private static Endpoint start() {
+        final int port = holdPort();
+        final String password = randomToken();
         try {
-            String config = VPN_CONFIG.get().trim();
-            if (config.isEmpty()) {
-                throw new StartException(str("morphe_vpn_status_error_no_config"));
+            return new Endpoint(LOCAL_HOST, startHelper(port, password), PROXY_USERNAME, password);
+        } catch (Throwable ex) {
+            String reason = startFailureReason(ex);
+            startError = reason;
+            // Without a held port, a later start would listen where Cronet does not look.
+            final boolean retry = port != 0 && !(ex instanceof PermanentStartException);
+            retrying = retry;
+            // Not printException, which can show a second toast with the same failure.
+            Logger.printInfo(() -> "Built-in VPN failed to start, blocking traffic. Retry: " + retry, ex);
+            String message = str("morphe_vpn_toast_start_failed", reason);
+            Utils.showToastLong(retry ? message + "\n" + str("morphe_vpn_status_retrying") : message);
+            if (retry) {
+                retryInBackground(port, password);
             }
+            return new Endpoint(LOCAL_HOST, port == 0 ? CLOSED_PORT : port, PROXY_USERNAME, password);
+        }
+    }
 
-            Context context = Utils.getContext();
-            if (context == null) {
-                throw new IllegalStateException("No context");
+    /**
+     * Starts the helper again until it runs, at the port Cronet already uses. Until then nothing
+     * listens there, so traffic stays blocked. Failures are only logged, as the first one was shown.
+     */
+    private static void retryInBackground(int port, String password) {
+        Thread thread = new Thread(() -> {
+            for (int attempt = 0; ; attempt++) {
+                try {
+                    //noinspection BusyWait
+                    Thread.sleep(retryDelaySeconds(attempt) * 1000L);
+                    startHelper(port, password);
+                    retrying = false;
+                    return;
+                } catch (InterruptedException | PermanentStartException ex) {
+                    startError = startFailureReason(ex);
+                    retrying = false;
+                    Logger.printInfo(() -> "Built-in VPN will not be started again", ex);
+                    return;
+                } catch (Throwable ex) {
+                    startError = startFailureReason(ex);
+                    final int attemptNumber = attempt + 1;
+                    Logger.printInfo(() -> "Built-in VPN retry " + attemptNumber + " failed", ex);
+                }
             }
-            File binary = new File(context.getApplicationInfo().nativeLibraryDir, HELPER_FILE_NAME);
-            if (!binary.canExecute()) {
-                throw new StartException(str("morphe_vpn_status_error_no_helper"));
+        }, "morphe-vpn-retry");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private static int retryDelaySeconds(int attempt) {
+        return RETRY_DELAYS_SECONDS[Math.min(attempt, RETRY_DELAYS_SECONDS.length - 1)];
+    }
+
+    private static String startFailureReason(Throwable ex) {
+        return ex instanceof StartException
+                ? ex.getMessage()
+                : str("morphe_vpn_status_error_other", String.valueOf(ex.getMessage()));
+    }
+
+    /**
+     * Binds a free port of 127.0.0.1 without listening on it, and keeps it for the life of the app.
+     * With SO_REUSEPORT the helper, which runs as the same user, can listen on the port too, but no
+     * other app can take it. While the helper does not run, connections to the port are refused.
+     *
+     * @return The port, or 0 if none could be held. The helper then picks its own.
+     */
+    private static int holdPort() {
+        FileDescriptor socket = null;
+        try {
+            socket = Os.socket(OsConstants.AF_INET, OsConstants.SOCK_STREAM, 0);
+            Os.setsockoptInt(socket, OsConstants.SOL_SOCKET, SO_REUSEPORT, 1);
+            Os.bind(socket, InetAddress.getByAddress(new byte[]{127, 0, 0, 1}), 0);
+            final int port = ((InetSocketAddress) Os.getsockname(socket)).getPort();
+            heldPort = socket;
+            return port;
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "Could not hold a port for the VPN helper", ex);
+            if (socket != null) {
+                try {
+                    Os.close(socket);
+                } catch (Exception ignored) {
+                }
             }
+            return 0;
+        }
+    }
 
-            String username = "morphe";
-            String password = randomToken();
-            Transport transport = VPN_TRANSPORT.get();
+    /**
+     * Starts the helper and waits until its proxy listens.
+     *
+     * @param port The port to listen on, or 0 for any.
+     * @return The port the proxy listens on.
+     */
+    private static int startHelper(int port, String password) throws Exception {
+        String config = VPN_CONFIG.get().trim();
+        if (config.isEmpty()) {
+            throw new PermanentStartException(str("morphe_vpn_status_error_no_config"));
+        }
 
-            ProcessBuilder builder = new ProcessBuilder(binary.getAbsolutePath());
-            Map<String, String> env = builder.environment();
-            env.put("PWG_TRANSPORT", transport.helperName);
-            env.put("PWG_PROXY_USER", username);
-            env.put("PWG_PROXY_PASS", password);
-            if (transport.defaultPort != 0) {
-                env.put("PWG_ENDPOINT_PORT", String.valueOf(transport.defaultPort));
-            }
+        Context context = Utils.getContext();
+        if (context == null) {
+            throw new IllegalStateException("No context");
+        }
+        File binary = new File(context.getApplicationInfo().nativeLibraryDir, HELPER_FILE_NAME);
+        if (!binary.canExecute()) {
+            throw new PermanentStartException(str("morphe_vpn_status_error_no_helper"));
+        }
 
-            Process process = builder.start();
+        Transport transport = VPN_TRANSPORT.get();
+        ProcessBuilder builder = new ProcessBuilder(binary.getAbsolutePath());
+        Map<String, String> env = builder.environment();
+        env.put("PWG_TRANSPORT", transport.helperName);
+        env.put("PWG_PROXY_USER", PROXY_USERNAME);
+        env.put("PWG_PROXY_PASS", password);
+        if (transport.defaultPort != 0) {
+            env.put("PWG_ENDPOINT_PORT", String.valueOf(transport.defaultPort));
+        }
+        if (port != 0) {
+            env.put("PWG_LISTEN_PORT", String.valueOf(port));
+        }
+
+        Process process = builder.start();
+        boolean started = false;
+        try {
             drainErrorStream(process);
 
             OutputStream stdin = process.getOutputStream();
@@ -305,46 +429,78 @@ public final class BuiltInVpnPatch {
             BufferedReader stdout = new BufferedReader(
                     new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
             ExecutorService executor = Executors.newSingleThreadExecutor();
-            String line;
+            String answer;
             try {
-                Future<String> firstLine = executor.submit(stdout::readLine);
-                line = firstLine.get(START_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                Future<String> startAnswer = executor.submit(() -> readStartAnswer(stdout));
+                answer = startAnswer.get(START_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             } catch (java.util.concurrent.TimeoutException ex) {
-                process.destroy();
                 throw new StartException(str("morphe_vpn_status_error_timeout"));
             } finally {
                 executor.shutdownNow();
             }
 
-            if (line == null || !line.startsWith("READY ")) {
-                process.destroy();
-                String detail = line == null ? "" : line.startsWith("ERROR ")
-                        ? line.substring("ERROR ".length()) : line;
-                throw new StartException(str("morphe_vpn_status_error_helper", detail));
+            if (answer == null) {
+                throw new StartException(str("morphe_vpn_status_error_other", "VPN helper stopped"));
+            }
+            if (answer.startsWith(ANSWER_ERROR)) {
+                String detail = answer.substring(ANSWER_ERROR.length());
+                if (detail.startsWith(ERROR_DETAIL_CONFIG)) {
+                    throw new PermanentStartException(str("morphe_vpn_status_error_helper", detail));
+                }
+                throw new StartException(str("morphe_vpn_status_error_other", detail));
             }
 
-            int port = Integer.parseInt(line.substring("READY ".length()).trim());
+            final int listenPort = Integer.parseInt(answer.substring(ANSWER_READY.length()).trim());
+            if (retrying && listenPort != port) {
+                // Cronet already uses the held port, so a tunnel at another one is no use.
+                throw new StartException(str("morphe_vpn_status_error_other", "port " + port + " in use"));
+            }
+
             helper = process;
             helperStdin = stdin;
             startError = null;
+            started = true;
             readAnswers(stdout);
-            Logger.printInfo(() -> "Built-in VPN started with " + transport + " on port " + port);
+            Logger.printInfo(() -> "Built-in VPN started with " + transport + " on port " + listenPort);
             Utils.runOnBackgroundThread(BuiltInVpnPatch::checkFirstHandshake);
-            return new Endpoint("127.0.0.1", port, username, password);
-        } catch (Throwable ex) {
-            String reason = ex instanceof StartException
-                    ? ex.getMessage()
-                    : str("morphe_vpn_status_error_other", String.valueOf(ex.getMessage()));
-            startError = reason;
-            Logger.printException(() -> "Built-in VPN failed to start, blocking traffic", ex);
-            Utils.showToastLong(str("morphe_vpn_toast_start_failed", reason));
-            return CLOSED_ENDPOINT;
+            return listenPort;
+        } finally {
+            if (!started) {
+                process.destroy();
+            }
         }
     }
 
+    /**
+     * Reads the helper's output up to its answer to the start, "READY &lt;port&gt;" or
+     * "ERROR &lt;message&gt;". Any other line, such as a library's log line, is not an answer:
+     * "ERROR: ..." is a harmless error that WireGuard logs while the phone has no network yet.
+     *
+     * @return The answer, or null if the helper stopped without one.
+     */
+    @Nullable
+    private static String readStartAnswer(BufferedReader stdout) throws IOException {
+        String line;
+        while ((line = stdout.readLine()) != null) {
+            if (line.startsWith(ANSWER_READY) || line.startsWith(ANSWER_ERROR)) {
+                return line;
+            }
+            String ignored = line;
+            Logger.printDebug(() -> "VPN helper: " + ignored);
+        }
+        return null;
+    }
+
     /** A failure to start with a reason to show. */
-    private static final class StartException extends Exception {
+    private static class StartException extends Exception {
         StartException(String message) {
+            super(message);
+        }
+    }
+
+    /** A failure that starting again cannot fix: the app has to be restarted after a change. */
+    private static final class PermanentStartException extends StartException {
+        PermanentStartException(String message) {
             super(message);
         }
     }

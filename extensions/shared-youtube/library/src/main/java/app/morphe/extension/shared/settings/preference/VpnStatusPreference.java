@@ -93,6 +93,9 @@ public class VpnStatusPreference extends Preference {
         StringBuilder text = new StringBuilder();
         if (status.startError != null) {
             line(text, "morphe_vpn_status_start_failed", status.startError);
+            if (BuiltInVpnPatch.isRetrying()) {
+                line(text, "morphe_vpn_status_retrying");
+            }
             return text.toString();
         }
         if (status.helperNotAnswering) {

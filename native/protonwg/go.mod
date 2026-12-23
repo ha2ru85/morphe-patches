@@ -10,7 +10,6 @@ require (
 	github.com/klauspost/compress v1.17.4 // indirect
 	github.com/refraction-networking/utls v1.8.2 // indirect
 	golang.org/x/crypto v0.36.0 // indirect
-	golang.org/x/sys v0.31.0 // indirect
 	golang.org/x/time v0.7.0 // indirect
 	golang.zx2c4.com/wintun v0.0.0-20211104114900-415007cec224 // indirect
 )
@@ -20,5 +19,6 @@ replace golang.zx2c4.com/wireguard => github.com/ProtonVPN/wireguard-go v0.0.0-2
 
 require (
 	golang.org/x/net v0.38.0
+	golang.org/x/sys v0.31.0
 	gvisor.dev/gvisor v0.0.0-20250503011706-39ed1f5ac29c
 )

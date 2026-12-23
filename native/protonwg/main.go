@@ -12,9 +12,13 @@
 //
 // Protocol with the parent process:
 //   - Environment: PWG_TRANSPORT (udp, tcp or tls), PWG_PROXY_USER, PWG_PROXY_PASS,
-//     optional PWG_ENDPOINT_PORT (overrides the endpoint port, for example 443 for Stealth).
+//     optional PWG_ENDPOINT_PORT (overrides the endpoint port, for example 443 for Stealth),
+//     optional PWG_LISTEN_PORT (the proxy's port, which the parent holds with SO_REUSEPORT so
+//     that a restarted helper is found at the same place; any port if it cannot be used).
 //   - Stdin: a WireGuard configuration file ([Interface] and [Peer]), ended by a line "#END".
 //   - Stdout: one line "READY <port>" once the proxy listens, or "ERROR <message>".
+//     "ERROR config: <message>" means that starting again with the same input is no use.
+//     Nothing else goes to stdout: every log line, the libraries' included, goes to stderr.
 //   - After READY, stdin takes commands, one per line, each answered by one stdout line:
 //     "STATUS <id>" -> "STATUS <id> <json>" with the tunnel state (see tunnelStatus), and
 //     "IP <id>"     -> "IP <id> <json>" with the public address seen through the tunnel
@@ -44,9 +48,11 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"app.morphe/protonwg/netstack"
+	"golang.org/x/sys/unix"
 	"golang.zx2c4.com/wireguard/conn"
 	"golang.zx2c4.com/wireguard/conn/server_name_utils"
 	"golang.zx2c4.com/wireguard/device"
@@ -64,7 +70,14 @@ type wgConfig struct {
 	keepalive    int
 }
 
+// protocolOut is the real stdout, which only carries the protocol with the parent.
+var protocolOut = os.Stdout
+
 func main() {
+	// wireguard-go logs to os.Stdout. A harmless error logged there before READY, such as a
+	// handshake sent while the phone has no network yet, would read as a failed start.
+	os.Stdout = os.Stderr
+
 	log.SetFlags(log.Ltime)
 	log.SetPrefix("protonwg: ")
 	log.SetOutput(os.Stderr)
@@ -100,7 +113,7 @@ func main() {
 	}
 	defer dev.Close()
 
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	listener, err := listenLocal(os.Getenv("PWG_LISTEN_PORT"))
 	if err != nil {
 		fail("listen: %v", err)
 	}
@@ -130,7 +143,27 @@ var stdoutMutex sync.Mutex
 func writeLine(line string) {
 	stdoutMutex.Lock()
 	defer stdoutMutex.Unlock()
-	fmt.Print(strings.ReplaceAll(line, "\n", " ") + "\n")
+	fmt.Fprint(protocolOut, strings.ReplaceAll(line, "\n", " ")+"\n")
+}
+
+// listenLocal listens on 127.0.0.1 at the port the parent holds, or at any port if it named
+// none or that one cannot be used. The parent goes by the port in READY.
+func listenLocal(port string) (net.Listener, error) {
+	if port != "" {
+		config := net.ListenConfig{Control: func(_, _ string, c syscall.RawConn) error {
+			var optErr error
+			err := c.Control(func(fd uintptr) {
+				optErr = unix.SetsockoptInt(int(fd), unix.SOL_SOCKET, unix.SO_REUSEPORT, 1)
+			})
+			return errors.Join(err, optErr)
+		}}
+		listener, err := config.Listen(context.Background(), "tcp4", net.JoinHostPort("127.0.0.1", port))
+		if err == nil {
+			return listener, nil
+		}
+		log.Printf("cannot listen on port %s, using another: %v", port, err)
+	}
+	return net.Listen("tcp4", "127.0.0.1:0")
 }
 
 func writeJSON(command, id string, value any) {
@@ -149,9 +182,11 @@ func serveCommands(stdin *bufio.Reader, dev *device.Device, tnet *netstack.Net, 
 			case "STATUS":
 				writeJSON("STATUS", id, tunnelStatus(dev, tnet, transport))
 			case "IP":
-				go writeJSON("IP", id, publicIP(tnet))
+				// In a function, or the lookup would run before the goroutine starts and hold up
+				// the commands after it.
+				go func() { writeJSON("IP", id, publicIP(tnet)) }()
 			case "DNS":
-				go writeJSON("DNS", id, checkDNS(tnet))
+				go func() { writeJSON("DNS", id, checkDNS(tnet)) }()
 			}
 		}
 		if err != nil {
@@ -452,6 +487,14 @@ func startTunnel(cfg *wgConfig, transport string) (*netstack.Net, *device.Device
 	// No VpnService in this process, so there is nothing to protect sockets from.
 	protect := func(int) int { return 0 }
 
+	// A failed TCP or TLS connection closes Proton's bind for good, so its state manager has to
+	// take the device down and up again. It does so when a handshake fails or the connection
+	// breaks, at most every 4 seconds at first and every 32 seconds later. UDP needs none of it.
+	var manager *device.WireGuardStateManager
+	if transport != "udp" {
+		manager = device.NewWireGuardStateManager(logger, false)
+	}
+
 	errorChan := make(chan error, 16)
 	go func() {
 		for err := range errorChan {
@@ -460,6 +503,12 @@ func startTunnel(cfg *wgConfig, transport string) (*netstack.Net, *device.Device
 			health.transportError = err.Error()
 			health.transportErrorAt = time.Now()
 			health.Unlock()
+			if manager != nil {
+				select {
+				case manager.SocketErrChan <- err:
+				default: // It has plenty to act on already.
+				}
+			}
 		}
 	}()
 	bind := conn.CreateStdNetBind(
@@ -484,6 +533,12 @@ func startTunnel(cfg *wgConfig, transport string) (*netstack.Net, *device.Device
 			health.Lock()
 			health.handshakeState = name
 			health.Unlock()
+			if manager != nil {
+				select {
+				case manager.HandshakeStateChan <- state:
+				default:
+				}
+			}
 		}
 	}()
 
@@ -494,6 +549,11 @@ func startTunnel(cfg *wgConfig, transport string) (*netstack.Net, *device.Device
 	}
 
 	dev := device.NewDevice(tunDev, bind, logger, handshakes, strings.Join(sources, ","))
+	if transport != "udp" {
+		// Otherwise the first answer replaces the server's endpoint with one the TCP and TLS bind
+		// does not take ("endpoints mismatch"), and nothing is sent after the handshake.
+		dev.DisableSomeRoamingForBrokenMobileSemantics()
+	}
 	if err := dev.IpcSet(cfg.uapi()); err != nil {
 		dev.Close()
 		return nil, nil, fmt.Errorf("apply config: %w", err)
@@ -501,6 +561,17 @@ func startTunnel(cfg *wgConfig, transport string) (*netstack.Net, *device.Device
 	if err := dev.Up(); err != nil {
 		dev.Close()
 		return nil, nil, fmt.Errorf("device up: %w", err)
+	}
+	if manager != nil {
+		manager.Start(dev)
+		// The device is up already. This only tells the manager to act on errors: when there is
+		// no network, the next restart fails too, and it tries again.
+		manager.SetNetworkAvailable(true)
+		go func() {
+			for manager.GetState() >= 0 {
+				// The states have to be read, or its goroutines pile up.
+			}
+		}()
 	}
 	return tnet, dev, nil
 }

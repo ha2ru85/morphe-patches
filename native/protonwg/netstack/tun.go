@@ -109,7 +109,9 @@ func CreateNetTUN(localAddresses, dnsServers []netip.Addr, mtu int) (tun.Device,
 		dev.stack.AddRoute(tcpip.Route{Destination: header.IPv6EmptySubnet, NIC: 1})
 	}
 
-	dev.events <- tun.EventUp
+	// Unlike upstream, no tun.EventUp here: it would bring the WireGuard device up before its
+	// configuration is set, and Proton's TCP and TLS bind crashes without a server address.
+	// The caller brings the device up.
 	return dev, (*Net)(dev), nil
 }
 

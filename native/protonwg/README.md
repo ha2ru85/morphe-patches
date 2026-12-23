@@ -20,6 +20,8 @@ only the patched app's traffic is affected.
    apps on the device cannot use the tunnel.
 3. `NetworkProxyPatch.java` points Cronet at that port with direct fallback off. If the tunnel
    fails to start, the proxy points at a closed port, so traffic is blocked instead of leaking.
+   `BuiltInVpnPatch.java` then starts it again in the background. Cronet keeps the proxy address it
+   was built with, so the app holds one port with `SO_REUSEPORT` and the program listens there.
 4. The program exits when the app closes its stdin or dies.
 
 ## Build

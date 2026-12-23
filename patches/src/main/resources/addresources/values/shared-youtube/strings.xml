@@ -383,6 +383,7 @@ Ask the AI for shorter code, or paste the code in parts."</string>
     <string name="morphe_vpn_status_title_not_connected">VPN not connected</string>
     <string name="morphe_vpn_status_disabled">The built-in VPN is off. Turn on \"Enable built-in VPN\" first</string>
     <string name="morphe_vpn_status_start_failed">The tunnel did not start: %s</string>
+    <string name="morphe_vpn_status_retrying">Trying again automatically. Traffic stays blocked until it starts</string>
     <string name="morphe_vpn_status_reason">Reason: %s</string>
     <string name="morphe_vpn_status_handshake">Last handshake: %s</string>
     <string name="morphe_vpn_status_handshake_never">none yet</string>
