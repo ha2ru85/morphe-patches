@@ -55,7 +55,7 @@ import app.morphe.extension.shared.ui.WindowTouchInterceptor;
  * A button over the player video, shown only in video mode. It turns the video full screen:
  * the app is locked to landscape and the system bars are hidden. In full screen the button is hidden,
  * because the app shows its own button to leave full screen there. Back returns, and so does a tap on
- * the app's own button: the app gets the tap as usual and the screen turns to portrait at once.
+ * the app's own button: the tap is kept from the app and full screen ends the same way as with back.
  */
 @SuppressWarnings("unused")
 public final class VideoFullscreenButtonPatch {
@@ -84,8 +84,6 @@ public final class VideoFullscreenButtonPatch {
     private static final float APP_EXIT_BUTTON_MIN_X_FRACTION = 0.85f;
     private static final float APP_EXIT_BUTTON_MIN_Y_FRACTION = 0.75f;
     private static final int APP_EXIT_BUTTON_MAX_SIZE_DP = 80;
-    /** How long after the tap the screen turns, so the app handles its click first. */
-    private static final long APP_EXIT_BUTTON_DELAY_MS = 50;
     /**
      * How long after leaving full screen the app may not turn back to landscape by itself. When the app
      * leaves its own full screen it can put back the orientation it saw before, which is ours.
@@ -101,6 +99,8 @@ public final class VideoFullscreenButtonPatch {
     private static WeakReference<Window> interceptedWindowRef = new WeakReference<>(null);
     /** The app's own full screen button the current touch began on. */
     private static WeakReference<View> touchedAppButtonRef = new WeakReference<>(null);
+    /** If the current touch began on the app's own full screen button and is kept from the app. */
+    private static boolean keepingTouch;
 
     /** Main thread only. */
     private static boolean fullscreen;
@@ -201,22 +201,23 @@ public final class VideoFullscreenButtonPatch {
     // region The app's own button to leave full screen
 
     /**
-     * Touches of the window are seen by this patch first, and all still go to the app.
+     * Touches of the window are seen by this patch first. All go on to the app, except a tap on the
+     * app's own button to leave full screen while in full screen.
      */
     private static void interceptTouches(Window window) {
         if (interceptedWindowRef.get() == window) return;
-        WindowTouchInterceptor.install(window, (source, event) -> {
-            onWindowTouch(event);
-            return false;
-        }, null);
+        WindowTouchInterceptor.install(window,
+                (source, event) -> onWindowTouch(event), null);
         interceptedWindowRef = new WeakReference<>(window);
     }
 
     /**
-     * A tap on the app's own button in full screen ends ours. The app still gets the tap and does
-     * what it does, and the screen turns to portrait right after.
+     * A tap on the app's own button in full screen is kept from the app, which would also close its
+     * player, and ends full screen the same way back does.
+     *
+     * @return If the touch is kept from the app.
      */
-    private static void onWindowTouch(MotionEvent event) {
+    private static boolean onWindowTouch(MotionEvent event) {
         try {
             final int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
@@ -226,23 +227,29 @@ public final class VideoFullscreenButtonPatch {
                     if (host != null) button = findAppExitButton(host, event.getRawX(), event.getRawY());
                 }
                 touchedAppButtonRef = new WeakReference<>(button);
-                return;
+                keepingTouch = button != null;
+                return keepingTouch;
             }
 
-            if (action == MotionEvent.ACTION_CANCEL || event.getPointerCount() > 1) {
-                touchedAppButtonRef = new WeakReference<>(null);
-                return;
-            }
+            if (!keepingTouch) return false;
+            // The app did not see this touch begin, so it gets none of it.
 
             if (action == MotionEvent.ACTION_UP) {
+                keepingTouch = false;
                 View button = touchedAppButtonRef.get();
                 touchedAppButtonRef = new WeakReference<>(null);
-                if (button == null || !fullscreen || !contains(button, event.getRawX(), event.getRawY())) return;
-                Logger.printDebug(() -> "The app's own full screen button was tapped, leaving full screen");
-                handler.postDelayed(VideoFullscreenButtonPatch::exitFullscreen, APP_EXIT_BUTTON_DELAY_MS);
+                if (button != null && fullscreen && contains(button, event.getRawX(), event.getRawY())) {
+                    Logger.printDebug(() -> "The app's own full screen button was tapped, leaving full screen");
+                    handler.post(VideoFullscreenButtonPatch::exitFullscreen);
+                }
+            } else if (action == MotionEvent.ACTION_CANCEL) {
+                keepingTouch = false;
+                touchedAppButtonRef = new WeakReference<>(null);
             }
+            return true;
         } catch (Exception ex) {
             Logger.printException(() -> "onWindowTouch failure", ex);
+            return false;
         }
     }
 
