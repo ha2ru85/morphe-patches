@@ -383,7 +383,7 @@ Ask the AI for shorter code, or paste the code in parts."</string>
     <string name="morphe_vpn_status_title_not_connected">VPN not connected</string>
     <string name="morphe_vpn_status_disabled">The built-in VPN is off. Turn on \"Enable built-in VPN\" first</string>
     <string name="morphe_vpn_status_start_failed">The tunnel did not start: %s</string>
-    <string name="morphe_vpn_status_retrying">Trying again automatically. Traffic stays blocked until it starts</string>
+    <string name="morphe_vpn_status_retrying">Trying again automatically. Traffic stays blocked until the VPN is connected</string>
     <string name="morphe_vpn_status_reason">Reason: %s</string>
     <string name="morphe_vpn_status_handshake">Last handshake: %s</string>
     <string name="morphe_vpn_status_handshake_never">none yet</string>
@@ -401,10 +401,10 @@ Ask the AI for shorter code, or paste the code in parts."</string>
     <string name="morphe_vpn_status_error_helper">The configuration was not accepted (%s)</string>
     <string name="morphe_vpn_status_error_other">Unexpected error (%s)</string>
     <string name="morphe_vpn_status_error_not_started">The tunnel has not started yet</string>
-    <string name="morphe_vpn_status_error_not_answering">The VPN program does not answer. Restart the app</string>
+    <string name="morphe_vpn_status_error_not_answering">The VPN program does not answer. It is started again automatically if this goes on for 3 minutes</string>
     <string name="morphe_vpn_status_error_transport">Could not reach the server (%s). Try another protocol or server</string>
     <string name="morphe_vpn_status_error_no_handshake">The server did not answer. Check the configuration, or try another protocol or server</string>
-    <string name="morphe_vpn_status_error_stale">The server has not answered for a while. Restart the app</string>
+    <string name="morphe_vpn_status_error_stale">The server has not answered for a while. The VPN is started again automatically if this goes on for 3 minutes</string>
     <string name="morphe_vpn_toast_connected">Built-in VPN connected (%s)</string>
     <string name="morphe_vpn_toast_not_connected">Built-in VPN is not connected: %s</string>
     <string name="morphe_vpn_toast_start_failed">Built-in VPN failed to start: %s</string>
@@ -416,6 +416,11 @@ Ask the AI for shorter code, or paste the code in parts."</string>
     <string name="morphe_vpn_status_error_dns">No DNS answer. The server is connected, but no DNS server answered through the tunnel, so the app cannot find its servers. Try another server configuration</string>
     <string name="morphe_vpn_status_error_no_traffic">The server answers the handshake, but no traffic comes back through the tunnel. If the same configuration is in use on another device at the same time, turn it off there, or make a new configuration</string>
     <string name="morphe_vpn_toast_connected_backup_dns">Built-in VPN connected (%1$s). Using backup DNS %2$s because %3$s did not answer</string>
+    <string name="morphe_vpn_status_error_stopped">The VPN program stopped</string>
+    <string name="morphe_vpn_status_error_silent">The server did not answer for over 3 minutes</string>
+    <string name="morphe_vpn_status_error_offline">The phone has no internet connection. The VPN goes on once it is back</string>
+    <string name="morphe_vpn_toast_dropped">Built-in VPN disconnected: %s. Reconnecting automatically</string>
+    <string name="morphe_vpn_toast_reconnected">Built-in VPN connected again (%s)</string>
 
     <!-- ad.hideFullscreenAdsPatch -->
     <string name="morphe_hide_fullscreen_ads_title">Hide fullscreen ads</string>

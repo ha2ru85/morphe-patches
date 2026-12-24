@@ -33,6 +33,7 @@ import java.security.SecureRandom;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -52,9 +53,13 @@ import app.morphe.extension.shared.Utils;
  * Cronet traffic goes through the tunnel; the rest of the device is not affected.
  * <p>
  * If the tunnel cannot start, the proxy points at a closed port, so the app's traffic fails
- * instead of leaking outside the tunnel. The start is then tried again in the background.
- * Cronet keeps the proxy address it was built with, so the helper must come up at that same
- * address: {@link #holdPort()} keeps the port for this app from before the first start.
+ * instead of leaking outside the tunnel. The same holds while a tunnel that ran before is down.
+ * <p>
+ * After the first start, one background thread, {@link #supervise}, looks after the helper. It
+ * starts the helper again when it did not start, when it stopped, and when the server has not
+ * answered it for a while. Cronet keeps the proxy address it was built with, so the helper must
+ * come up at that same address: {@link #holdPort()} keeps the port for this app from before the
+ * first start.
  */
 @SuppressWarnings("unused")
 public final class BuiltInVpnPatch {
@@ -94,9 +99,15 @@ public final class BuiltInVpnPatch {
     /** What the settings status check shows. */
     public static final class Status {
         public final boolean enabled;
-        /** Why the tunnel did not start, or null if it started. */
+        /** Why the helper program does not run, or null if it runs. */
         @Nullable
         public final String startError;
+        /** True when the helper does not run now, but did before. */
+        public final boolean stopped;
+        /** True when the tunnel is down and is brought back automatically. */
+        public final boolean recovering;
+        /** True when the phone itself has no network. */
+        public final boolean phoneOffline;
         public final Transport transport;
         /** The VPN server, as IP:port. */
         @Nullable
@@ -141,17 +152,17 @@ public final class BuiltInVpnPatch {
         public final boolean directOk;
         @Nullable
         public final String directError;
-
-        Status(boolean enabled, @Nullable String startError, Transport transport,
-               @Nullable JSONObject tunnel, @Nullable JSONObject ip, boolean helperNotAnswering) {
-            this(enabled, startError, transport, tunnel, ip, null, helperNotAnswering);
-        }
+        /** True when the server left the last request for a handshake unanswered. */
+        public final boolean serverSilent;
 
         Status(boolean enabled, @Nullable String startError, Transport transport,
                @Nullable JSONObject tunnel, @Nullable JSONObject ip, @Nullable JSONObject dns,
                boolean helperNotAnswering) {
             this.enabled = enabled;
             this.startError = startError;
+            this.stopped = enabled && startError != null && hasRun;
+            this.recovering = enabled && outage && !gaveUp;
+            this.phoneOffline = enabled && !isPhoneOnline();
             this.transport = transport;
             this.helperNotAnswering = helperNotAnswering;
             this.endpoint = optString(tunnel, "endpoint");
@@ -174,6 +185,7 @@ public final class BuiltInVpnPatch {
             this.dnsPrimaryError = optString(dns, "primary_error");
             this.directOk = dns != null && dns.optBoolean("direct_ok");
             this.directError = optString(dns, "direct_error");
+            this.serverSilent = isUnanswered(tunnel);
         }
 
         /** Seconds since the last handshake, or -1 if none has completed. */
@@ -203,6 +215,8 @@ public final class BuiltInVpnPatch {
         @Nullable
         public String dnsFailureReason() {
             if (!dnsChecked || dnsOk) return null;
+            // The last handshake can still be fresh when the server has just stopped answering.
+            if (serverSilent && !directOk) return str("morphe_vpn_status_error_stale");
             return dnsFailureReason(directOk);
         }
 
@@ -238,8 +252,24 @@ public final class BuiltInVpnPatch {
     private static final String PROXY_USERNAME = "morphe";
     /** Nothing listens here, so requests fail when the tunnel could not start. */
     private static final int CLOSED_PORT = 1;
-    /** Waits between start attempts. The last one repeats. */
+    /** Waits before the helper is started again. The last one repeats. */
     private static final int[] RETRY_DELAYS_SECONDS = {3, 5, 10, 20, 30, 60};
+    /** A helper that ran this long was fine, so the waits start from the first one again. */
+    private static final long STABLE_RUN_MILLIS = 60_000;
+    /** How long the server may leave the tunnel unanswered before the helper is started again. */
+    private static final long SILENCE_LIMIT_MILLIS = 3 * 60_000;
+    /**
+     * How often the tunnel is looked at. This only asks the helper, and the phone is not woken for
+     * it. The tunnel's own keepalive, every 25 seconds, costs far more.
+     */
+    private static final long WATCH_INTERVAL_MILLIS = 30_000;
+    /** The same while the tunnel is down, to tell soon that it is back. */
+    private static final long OUTAGE_INTERVAL_MILLIS = 5_000;
+    /**
+     * While names cannot be looked up, the DNS check is repeated after 1, 2, 4 and 8 looks at the
+     * tunnel, and then after this many, at the slower pace.
+     */
+    private static final int MAX_SKIPPED_DNS_CHECKS = 10;
     /** Linux value of SO_REUSEPORT on every Android ABI. OsConstants does not have it. */
     private static final int SO_REUSEPORT = 15;
 
@@ -248,22 +278,62 @@ public final class BuiltInVpnPatch {
     /** Holds the proxy port for the life of the app. See {@link #holdPort()}. */
     @Nullable
     private static FileDescriptor heldPort;
-    /** Kept open for the life of the app: the helper exits when it closes. */
+    /** The helper started last. It may have stopped since. */
     @Nullable
-    private static volatile OutputStream helperStdin;
-    @Nullable
-    private static Process helper;
-    /** Why the tunnel did not start, or null if it started or has not been started. */
+    private static volatile Helper helper;
+    /** Why the helper does not run, or null if it runs or has not been started. */
     @Nullable
     private static volatile String startError;
-    /** True while a failed start is being tried again in the background. */
-    private static volatile boolean retrying;
+    /** True once a helper ran. */
+    private static volatile boolean hasRun;
+    /** True once a toast said that the tunnel is connected. */
+    private static volatile boolean hasConnected;
+    /** True from the toast that says the tunnel is down until the one that says it is connected. */
+    private static volatile boolean outage;
+    /** True when starting the helper again is no use, until the app is restarted. */
+    private static volatile boolean gaveUp;
 
-    /** Answers of the helper to STATUS and IP commands, by command id. */
-    private static final Map<Integer, BlockingQueue<String>> pendingAnswers = new ConcurrentHashMap<>();
     private static final AtomicInteger nextCommandId = new AtomicInteger(1);
-    /** Keeps commands written from several threads on separate lines. */
-    private static final Object COMMAND_LOCK = new Object();
+
+    /** One run of the helper program. */
+    private static final class Helper {
+        final Process process;
+        /** Kept open while the helper is wanted: it exits when this closes. */
+        final OutputStream stdin;
+        final int port;
+        final long startedNanos = System.nanoTime();
+        /** Opens when the helper stopped, which closes its output. */
+        final CountDownLatch exited = new CountDownLatch(1);
+        /** Answers to commands, by command id. An empty answer means that the helper stopped. */
+        final Map<Integer, BlockingQueue<String>> pendingAnswers = new ConcurrentHashMap<>();
+
+        Helper(Process process, OutputStream stdin, int port) {
+            this.process = process;
+            this.stdin = stdin;
+            this.port = port;
+        }
+
+        boolean hasExited() {
+            return exited.getCount() == 0;
+        }
+
+        /** Waits, and returns true at once when the helper stops. */
+        boolean awaitExit(long millis) throws InterruptedException {
+            return exited.await(millis, TimeUnit.MILLISECONDS);
+        }
+
+        long runMillis() {
+            return (System.nanoTime() - startedNanos) / 1_000_000;
+        }
+
+        /** Ends the program and waits until it is gone, so that the next one gets all connections. */
+        void stop() throws InterruptedException {
+            process.destroyForcibly();
+            if (!process.waitFor(5, TimeUnit.SECONDS)) {
+                Logger.printInfo(() -> "VPN helper is still running after it was stopped");
+            }
+        }
+    }
 
     private BuiltInVpnPatch() {
     }
@@ -289,60 +359,191 @@ public final class BuiltInVpnPatch {
         }
     }
 
-    /** True when the tunnel did not start and is being started again in the background. */
-    public static boolean isRetrying() {
-        return retrying;
-    }
-
     private static Endpoint start() {
         final int port = holdPort();
         final String password = randomToken();
         try {
-            return new Endpoint(LOCAL_HOST, startHelper(port, password), PROXY_USERNAME, password);
+            Helper started = startHelper(port, false, password);
+            superviseInBackground(started, started.port, password);
+            return new Endpoint(LOCAL_HOST, started.port, PROXY_USERNAME, password);
         } catch (Throwable ex) {
             String reason = startFailureReason(ex);
             startError = reason;
             // Without a held port, a later start would listen where Cronet does not look.
             final boolean retry = port != 0 && !(ex instanceof PermanentStartException);
-            retrying = retry;
+            gaveUp = !retry;
             // Not printException, which can show a second toast with the same failure.
             Logger.printInfo(() -> "Built-in VPN failed to start, blocking traffic. Retry: " + retry + ", " + ex);
             String message = str("morphe_vpn_toast_start_failed", reason);
-            Utils.showToastLong(retry ? message + "\n" + str("morphe_vpn_status_retrying") : message);
+            showDown(retry ? message + "\n" + str("morphe_vpn_status_retrying") : message);
             if (retry) {
-                retryInBackground(port, password);
+                superviseInBackground(null, port, password);
             }
             return new Endpoint(LOCAL_HOST, port == 0 ? CLOSED_PORT : port, PROXY_USERNAME, password);
         }
     }
 
-    /**
-     * Starts the helper again until it runs, at the port Cronet already uses. Until then nothing
-     * listens there, so traffic stays blocked. Failures are only logged, as the first one was shown.
-     */
-    private static void retryInBackground(int port, String password) {
+    private static void superviseInBackground(@Nullable Helper started, int port, String password) {
         Thread thread = new Thread(() -> {
-            for (int attempt = 0; ; attempt++) {
-                try {
-                    //noinspection BusyWait
-                    Thread.sleep(retryDelaySeconds(attempt) * 1000L);
-                    startHelper(port, password);
-                    retrying = false;
-                    return;
-                } catch (InterruptedException | PermanentStartException ex) {
-                    startError = startFailureReason(ex);
-                    retrying = false;
-                    Logger.printInfo(() -> "Built-in VPN will not be started again", ex);
-                    return;
-                } catch (Throwable ex) {
-                    startError = startFailureReason(ex);
-                    final int attemptNumber = attempt + 1;
-                    Logger.printInfo(() -> "Built-in VPN retry " + attemptNumber + " failed: " + ex);
-                }
+            try {
+                supervise(started, port, password);
+            } catch (PermanentStartException ex) {
+                gaveUp = true;
+                startError = ex.getMessage();
+                Logger.printInfo(() -> "Built-in VPN will not be started again: " + ex);
+                // Not showDown: the last toast said that the tunnel comes back by itself.
+                Utils.showToastLong(str("morphe_vpn_toast_start_failed", ex.getMessage()));
+            } catch (Throwable ex) {
+                gaveUp = true;
+                Logger.printInfo(() -> "Built-in VPN is no longer looked after: " + ex);
             }
-        }, "morphe-vpn-retry");
+        }, "morphe-vpn-supervisor");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    /**
+     * Keeps the helper running for the life of the app, at the port Cronet already uses. While no
+     * helper runs, nothing listens there, so traffic stays blocked. This is the only place that
+     * starts the helper after the first start, so there are never two attempts at once.
+     *
+     * @param running The helper to look after, or null if the first start failed.
+     */
+    private static void supervise(@Nullable Helper running, int port, String password)
+            throws InterruptedException, PermanentStartException {
+        int attempt = 0;
+        while (true) {
+            if (running != null) {
+                final boolean silent = watchUntilDown(running);
+                running.stop();
+
+                final String reason = str(silent
+                        ? "morphe_vpn_status_error_silent"
+                        : "morphe_vpn_status_error_stopped");
+                startError = reason;
+                final Helper down = running;
+                Logger.printInfo(() -> "Built-in VPN is down after " + down.runMillis() / 1000
+                        + " seconds, blocking traffic: " + reason);
+                showDown(str("morphe_vpn_toast_dropped", reason));
+
+                if (running.runMillis() >= STABLE_RUN_MILLIS) {
+                    attempt = 0;
+                }
+                running = null;
+                if (silent) {
+                    // The program itself is fine, so there is nothing to wait for.
+                    running = tryStartHelper(port, password);
+                    if (running != null) continue;
+                }
+            }
+
+            //noinspection BusyWait
+            Thread.sleep(retryDelaySeconds(attempt++) * 1000L);
+            running = tryStartHelper(port, password);
+        }
+    }
+
+    /**
+     * Starts the helper again. A failure is only logged, as a toast already said that the tunnel is down.
+     *
+     * @return The helper, or null if it did not start.
+     */
+    @Nullable
+    private static Helper tryStartHelper(int port, String password)
+            throws InterruptedException, PermanentStartException {
+        try {
+            return startHelper(port, true, password);
+        } catch (InterruptedException | PermanentStartException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            startError = startFailureReason(ex);
+            Logger.printInfo(() -> "Built-in VPN did not start again: " + ex);
+            return null;
+        }
+    }
+
+    /**
+     * Looks after a running helper, and shows when the tunnel is connected.
+     *
+     * @return When the helper has to be started again: true because the server went silent,
+     *         or false because the helper stopped.
+     */
+    private static boolean watchUntilDown(Helper running) throws InterruptedException {
+        checkFirstHandshake(running);
+
+        VpnSilenceWatch silence = new VpnSilenceWatch(SILENCE_LIMIT_MILLIS, WATCH_INTERVAL_MILLIS);
+        long lastLook = System.nanoTime();
+        int dnsFailures = 0;
+        int skipDnsChecks = 0;
+        while (true) {
+            // Without a network there is nothing to tell soon.
+            boolean lookSoon = outage && dnsFailures < 5 && isPhoneOnline();
+            if (running.awaitExit(lookSoon ? OUTAGE_INTERVAL_MILLIS : WATCH_INTERVAL_MILLIS)) {
+                return false;
+            }
+            JSONObject tunnel = sendCommand(running, "STATUS", STATUS_TIMEOUT_SECONDS);
+            if (running.hasExited()) {
+                return false;
+            }
+
+            final long now = System.nanoTime();
+            final long elapsedMillis = (now - lastLook) / 1_000_000;
+            lastLook = now;
+            // A helper that does not answer either is as good as a silent server.
+            final boolean unanswered = tunnel == null || isUnanswered(tunnel);
+            final long rxBytes = tunnel == null ? -1 : tunnel.optLong("rx_bytes");
+            if (silence.update(isPhoneOnline(), unanswered, rxBytes, elapsedMillis)) {
+                return true;
+            }
+
+            if (outage && !unanswered && tunnel.optLong("last_handshake") > 0) {
+                if (skipDnsChecks > 0) {
+                    skipDnsChecks--;
+                } else if (!showDnsResult(running)) {
+                    skipDnsChecks = Math.min(1 << Math.min(dnsFailures++, 4), MAX_SKIPPED_DNS_CHECKS);
+                }
+            }
+        }
+    }
+
+    /**
+     * Whether the server left the last request for a handshake unanswered. The state is "fail" then,
+     * or "init" when the connection was set up anew and has no answer yet, as happens again and
+     * again over TCP and Stealth while the server is silent.
+     */
+    private static boolean isUnanswered(@Nullable JSONObject tunnel) {
+        return tunnel != null && !"success".equals(tunnel.optString("handshake_state", ""));
+    }
+
+    private static boolean isPhoneOnline() {
+        try {
+            return Utils.isNetworkConnected();
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "Cannot tell whether the phone has a network: " + ex);
+            return true;
+        }
+    }
+
+    /** Says that the tunnel is down, once until it is connected again. */
+    private static void showDown(String message) {
+        if (outage) {
+            Logger.printInfo(() -> "Built-in VPN is still down: " + message);
+            return;
+        }
+        outage = true;
+        Utils.showToastLong(message);
+    }
+
+    /** Says that the tunnel is connected, at the first start and after it was down. */
+    private static void showConnected(String message, boolean longToast) {
+        outage = false;
+        hasConnected = true;
+        Logger.printInfo(() -> "Built-in VPN is connected");
+        if (longToast) {
+            Utils.showToastLong(message);
+        } else {
+            Utils.showToastShort(message);
+        }
     }
 
     private static int retryDelaySeconds(int attempt) {
@@ -386,10 +587,10 @@ public final class BuiltInVpnPatch {
     /**
      * Starts the helper and waits until its proxy listens.
      *
-     * @param port The port to listen on, or 0 for any.
-     * @return The port the proxy listens on.
+     * @param port     The port to listen on, or 0 for any.
+     * @param onlyPort Whether a helper at another port is no use, because Cronet already uses this one.
      */
-    private static int startHelper(int port, String password) throws Exception {
+    private static Helper startHelper(int port, boolean onlyPort, String password) throws Exception {
         String config = VPN_CONFIG.get().trim();
         if (config.isEmpty()) {
             throw new PermanentStartException(str("morphe_vpn_status_error_no_config"));
@@ -451,19 +652,18 @@ public final class BuiltInVpnPatch {
             }
 
             final int listenPort = Integer.parseInt(answer.substring(ANSWER_READY.length()).trim());
-            if (retrying && listenPort != port) {
-                // Cronet already uses the held port, so a tunnel at another one is no use.
+            if (onlyPort && listenPort != port) {
                 throw new StartException(str("morphe_vpn_status_error_other", "port " + port + " in use"));
             }
 
-            helper = process;
-            helperStdin = stdin;
+            Helper running = new Helper(process, stdin, listenPort);
+            readAnswers(running, stdout);
+            helper = running;
+            hasRun = true;
             startError = null;
             started = true;
-            readAnswers(stdout);
             Logger.printInfo(() -> "Built-in VPN started with " + transport + " on port " + listenPort);
-            Utils.runOnBackgroundThread(BuiltInVpnPatch::checkFirstHandshake);
-            return listenPort;
+            return running;
         } finally {
             if (!started) {
                 process.destroy();
@@ -509,57 +709,63 @@ public final class BuiltInVpnPatch {
      * Shows whether the server answered, after the tunnel starts. The tunnel is up as soon as
      * the helper listens, but traffic flows only once WireGuard completes a handshake with the server.
      */
-    private static void checkFirstHandshake() {
-        try {
-            long deadline = System.currentTimeMillis() + FIRST_HANDSHAKE_TIMEOUT_MILLIS;
-            JSONObject tunnel = null;
-            while (System.currentTimeMillis() < deadline) {
-                tunnel = sendCommand("STATUS", STATUS_TIMEOUT_SECONDS);
-                if (tunnel != null && tunnel.optLong("last_handshake") > 0) {
-                    showDnsResult();
-                    return;
-                }
-                //noinspection BusyWait
-                Thread.sleep(500);
+    private static void checkFirstHandshake(Helper running) throws InterruptedException {
+        long deadline = System.nanoTime() + FIRST_HANDSHAKE_TIMEOUT_MILLIS * 1_000_000;
+        JSONObject tunnel = null;
+        while (System.nanoTime() < deadline) {
+            tunnel = sendCommand(running, "STATUS", STATUS_TIMEOUT_SECONDS);
+            if (tunnel != null && tunnel.optLong("last_handshake") > 0) {
+                showDnsResult(running);
+                return;
             }
-
-            String reason;
-            if (tunnel == null) {
-                reason = str("morphe_vpn_status_error_not_answering");
-            } else if (!tunnel.optString("transport_error", "").isEmpty()) {
-                reason = str("morphe_vpn_status_error_transport", tunnel.optString("transport_error"));
-            } else {
-                reason = str("morphe_vpn_status_error_no_handshake");
+            if (running.awaitExit(500)) {
+                return;
             }
-            Utils.showToastLong(str("morphe_vpn_toast_not_connected", reason));
-        } catch (Exception ex) {
-            Logger.printException(() -> "checkFirstHandshake failure", ex);
         }
+
+        String reason;
+        if (tunnel == null) {
+            reason = str("morphe_vpn_status_error_not_answering");
+        } else if (!tunnel.optString("transport_error", "").isEmpty()) {
+            reason = str("morphe_vpn_status_error_transport", tunnel.optString("transport_error"));
+        } else {
+            reason = str("morphe_vpn_status_error_no_handshake");
+        }
+        showDown(str("morphe_vpn_toast_not_connected", reason));
     }
 
     /**
-     * After the first handshake: the server answers, but the app works only if names can be
-     * looked up too, so the start toast says connected only once a DNS server answered.
+     * After a handshake: the server answers, but the app works only if names can be looked up too,
+     * so a toast says connected only once a DNS server answered.
+     *
+     * @return False if names cannot be looked up.
      */
-    private static void showDnsResult() {
+    private static boolean showDnsResult(Helper running) {
         String transport = VPN_TRANSPORT.get().helperName.toUpperCase(java.util.Locale.ENGLISH);
-        JSONObject dns = sendCommand("DNS", DNS_TIMEOUT_SECONDS);
+        String connected = str(hasConnected
+                ? "morphe_vpn_toast_reconnected"
+                : "morphe_vpn_toast_connected", transport);
+        JSONObject dns = sendCommand(running, "DNS", DNS_TIMEOUT_SECONDS);
+        if (running.hasExited()) {
+            return false;
+        }
         if (dns == null) {
             // The check did not finish; the handshake alone is what is known.
-            Utils.showToastShort(str("morphe_vpn_toast_connected", transport));
-            return;
+            showConnected(connected, false);
+            return true;
         }
         if (!dns.optBoolean("ok")) {
-            Utils.showToastLong(str("morphe_vpn_toast_not_connected",
+            showDown(str("morphe_vpn_toast_not_connected",
                     Status.dnsFailureReason(dns.optBoolean("direct_ok"))));
-            return;
+            return false;
         }
         if (dns.optBoolean("fallback")) {
-            Utils.showToastLong(str("morphe_vpn_toast_connected_backup_dns",
-                    transport, dns.optString("server"), dns.optString("primary")));
-            return;
+            showConnected(str("morphe_vpn_toast_connected_backup_dns",
+                    transport, dns.optString("server"), dns.optString("primary")), true);
+            return true;
         }
-        Utils.showToastShort(str("morphe_vpn_toast_connected", transport));
+        showConnected(connected, false);
+        return true;
     }
 
     /**
@@ -573,27 +779,33 @@ public final class BuiltInVpnPatch {
         Utils.verifyOffMainThread();
         Transport transport = VPN_TRANSPORT.get();
         if (!isEnabled()) {
-            return new Status(false, null, transport, null, null, false);
+            return new Status(false, null, transport, null, null, null, false);
         }
         getEndpoint();
+        Helper current = helper;
         String error = startError;
-        if (error != null || helperStdin == null) {
+        if (error != null || current == null) {
             return new Status(true, error == null ? str("morphe_vpn_status_error_not_started") : error,
-                    transport, null, null, false);
+                    transport, null, null, null, false);
         }
 
-        JSONObject tunnel = sendCommand("STATUS", STATUS_TIMEOUT_SECONDS);
+        JSONObject tunnel = sendCommand(current, "STATUS", STATUS_TIMEOUT_SECONDS);
         JSONObject dns = lookUpPublicIp && tunnel != null
-                ? sendCommand("DNS", DNS_TIMEOUT_SECONDS)
+                ? sendCommand(current, "DNS", DNS_TIMEOUT_SECONDS)
                 : null;
         JSONObject ip = lookUpPublicIp && tunnel != null
-                ? sendCommand("IP", IP_TIMEOUT_SECONDS)
+                ? sendCommand(current, "IP", IP_TIMEOUT_SECONDS)
                 : null;
+        if (current.hasExited()) {
+            error = startError;
+            return new Status(true, error == null ? str("morphe_vpn_status_error_stopped") : error,
+                    transport, null, null, null, false);
+        }
         return new Status(true, null, transport, tunnel, ip, dns, tunnel == null);
     }
 
-    /** Reads the helper's answers for the life of the app. */
-    private static void readAnswers(BufferedReader stdout) {
+    /** Reads the helper's answers until it stops. */
+    private static void readAnswers(Helper running, BufferedReader stdout) {
         Thread thread = new Thread(() -> {
             try {
                 String line;
@@ -602,7 +814,7 @@ public final class BuiltInVpnPatch {
                     String[] parts = line.split(" ", 3);
                     if (parts.length < 3) continue;
                     try {
-                        BlockingQueue<String> queue = pendingAnswers.get(Integer.parseInt(parts[1]));
+                        BlockingQueue<String> queue = running.pendingAnswers.get(Integer.parseInt(parts[1]));
                         if (queue != null) queue.offer(parts[2]);
                     } catch (NumberFormatException ignored) {
                     }
@@ -610,7 +822,11 @@ public final class BuiltInVpnPatch {
             } catch (Exception ex) {
                 Logger.printDebug(() -> "VPN helper output closed: " + ex);
             }
-            Logger.printInfo(() -> "VPN helper stopped");
+            running.exited.countDown();
+            // Nobody has to wait for these any more.
+            for (BlockingQueue<String> queue : running.pendingAnswers.values()) {
+                queue.offer("");
+            }
         }, "morphe-vpn-answers");
         thread.setDaemon(true);
         thread.start();
@@ -619,27 +835,31 @@ public final class BuiltInVpnPatch {
     /**
      * Sends a command to the helper and waits for its answer.
      *
-     * @return The answer, or null if the helper did not answer in time.
+     * @return The answer, or null if the helper did not answer in time or stopped.
      */
     @Nullable
-    private static JSONObject sendCommand(String command, long timeoutSeconds) {
-        OutputStream stdin = helperStdin;
-        if (stdin == null) return null;
+    private static JSONObject sendCommand(Helper running, String command, long timeoutSeconds) {
         int id = nextCommandId.getAndIncrement();
         BlockingQueue<String> queue = new LinkedBlockingQueue<>(1);
-        pendingAnswers.put(id, queue);
+        running.pendingAnswers.put(id, queue);
         try {
-            synchronized (COMMAND_LOCK) {
-                stdin.write((command + " " + id + "\n").getBytes(StandardCharsets.UTF_8));
-                stdin.flush();
+            // After the put, so a helper that stops from here on is noticed below.
+            if (running.hasExited()) return null;
+            // Commands of several threads go on separate lines.
+            synchronized (running) {
+                running.stdin.write((command + " " + id + "\n").getBytes(StandardCharsets.UTF_8));
+                running.stdin.flush();
             }
             String answer = queue.poll(timeoutSeconds, TimeUnit.SECONDS);
-            return answer == null ? null : new JSONObject(answer);
+            return answer == null || answer.isEmpty() ? null : new JSONObject(answer);
+        } catch (IOException ex) {
+            Logger.printInfo(() -> "VPN helper does not take commands: " + ex);
+            return null;
         } catch (Exception ex) {
             Logger.printException(() -> "VPN helper command failed: " + command, ex);
             return null;
         } finally {
-            pendingAnswers.remove(id);
+            running.pendingAnswers.remove(id);
         }
     }
 

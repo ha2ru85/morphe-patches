@@ -92,14 +92,14 @@ public class VpnStatusPreference extends Preference {
         }
         StringBuilder text = new StringBuilder();
         if (status.startError != null) {
-            line(text, "morphe_vpn_status_start_failed", status.startError);
-            if (BuiltInVpnPatch.isRetrying()) {
-                line(text, "morphe_vpn_status_retrying");
-            }
+            line(text, status.stopped ? "morphe_vpn_status_reason" : "morphe_vpn_status_start_failed",
+                    status.startError);
+            describeRecovery(text, status);
             return text.toString();
         }
         if (status.helperNotAnswering) {
             line(text, "morphe_vpn_status_reason", str("morphe_vpn_status_error_not_answering"));
+            describeRecovery(text, status);
             return text.toString();
         }
 
@@ -108,14 +108,21 @@ public class VpnStatusPreference extends Preference {
                 ? str("morphe_vpn_status_handshake_never")
                 : formatAge(age));
         if (!status.isHandshakeFresh()) {
-            String reason = status.transportError != null
+            String reason = status.phoneOffline
+                    ? str("morphe_vpn_status_error_offline")
+                    : status.transportError != null
                     ? str("morphe_vpn_status_error_transport", status.transportError)
                     : age < 0
                     ? str("morphe_vpn_status_error_no_handshake")
                     : str("morphe_vpn_status_error_stale");
             line(text, "morphe_vpn_status_reason", reason);
+            if (status.recovering) {
+                line(text, "morphe_vpn_status_retrying");
+            }
         } else if (status.dnsFailureReason() != null) {
-            line(text, "morphe_vpn_status_reason", status.dnsFailureReason());
+            line(text, "morphe_vpn_status_reason", status.phoneOffline
+                    ? str("morphe_vpn_status_error_offline")
+                    : status.dnsFailureReason());
         }
 
         line(text, "morphe_vpn_status_protocol", status.transport.name());
@@ -142,6 +149,16 @@ public class VpnStatusPreference extends Preference {
         // Remove the last line break.
         if (text.length() > 0) text.setLength(text.length() - 1);
         return text.toString();
+    }
+
+    /** For a tunnel with nothing more to tell: whether it comes back by itself. */
+    private static void describeRecovery(StringBuilder text, BuiltInVpnPatch.Status status) {
+        if (status.phoneOffline) {
+            line(text, "morphe_vpn_status_error_offline");
+        }
+        if (status.recovering) {
+            line(text, "morphe_vpn_status_retrying");
+        }
     }
 
     private static String describeDns(BuiltInVpnPatch.Status status) {
