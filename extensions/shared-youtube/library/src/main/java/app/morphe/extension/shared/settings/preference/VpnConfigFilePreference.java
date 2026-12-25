@@ -27,6 +27,7 @@ import java.util.Locale;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
+import app.morphe.extension.shared.utils.DocumentPicker;
 
 /**
  * Picks a WireGuard configuration file, such as one downloaded from a Proton VPN account,
@@ -121,7 +122,7 @@ public class VpnConfigFilePreference extends Preference {
             // The settings screen shows the saved text in the configuration preference.
             SharedYouTubeSettings.VPN_CONFIG.save(config.trim());
 
-            String fileName = CustomFontFilePreference.getFileName(context, uri);
+            String fileName = DocumentPicker.getFileName(context, uri);
             if (fileName == null) fileName = "";
             Utils.showToastShort(str("morphe_vpn_config_file_imported"));
 

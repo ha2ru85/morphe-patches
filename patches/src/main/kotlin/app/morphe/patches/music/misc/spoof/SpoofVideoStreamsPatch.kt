@@ -47,6 +47,8 @@ val spoofVideoStreamsPatch = spoofVideoStreamsPatch(
             versionCheckPatch,
             userAgentClientSpoofPatch,
             mediaRequestPatch
+            // Upstream also uses microGStreamSpoofingPatch. In YouTube Music it only works with the
+            // Morphe token API, which forks may not use, so the video streams are always spoofed here.
         )
 
         compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
@@ -61,7 +63,8 @@ val spoofVideoStreamsPatch = spoofVideoStreamsPatch(
                     SwitchPreference(
                         key = "morphe_spoof_video_streams",
                         titleKey = "morphe_spoof_video_streams_screen_title",
-                        summary = true
+                        summary = true,
+                        tag = "app.morphe.extension.shared.settings.preference.SpoofVideoStreamsSwitchPreference"
                     ),
                     ListPreference("morphe_spoof_video_streams_client_type"),
                     NonInteractivePreference(
@@ -84,7 +87,7 @@ val spoofVideoStreamsPatch = spoofVideoStreamsPatch(
                         "morphe_spoof_video_streams_website_scriptlets",
                         inputType = InputType.TEXT_MULTI_LINE,
                         hintKey = "morphe_spoof_video_streams_website_scriptlets_hint"
-                    )
+                    ),
                 )
             )
         )
