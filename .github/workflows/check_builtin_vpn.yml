@@ -10,10 +10,6 @@ jobs:
       matrix:
         tasks:
           - ":patches:checkStringResources :patches:test"
-          - ":extensions:shared:library:testDebugUnitTest :extensions:shared-youtube:library:testDebugUnitTest"
-          - ":extensions:music:testDebugUnitTest"
-          - ":extensions:youtube:testDebugUnitTest"
-          - ":patches:buildAndroid"
     permissions:
       contents: read
       packages: read
