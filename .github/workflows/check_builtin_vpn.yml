@@ -1,0 +1,33 @@
+name: Check merge
+on:
+  push:
+    branches:
+      - builtin-vpn-check
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        tasks:
+          - ":patches:checkStringResources :patches:test"
+          - ":extensions:shared:library:testDebugUnitTest :extensions:shared-youtube:library:testDebugUnitTest"
+          - ":extensions:music:testDebugUnitTest"
+          - ":extensions:youtube:testDebugUnitTest"
+          - ":patches:buildAndroid"
+    permissions:
+      contents: read
+      packages: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: native/protonwg/go.mod
+          cache-dependency-path: native/protonwg/go.sum
+      - run: chmod +x gradlew && ./gradlew ${{ matrix.tasks }} --continue --no-daemon
