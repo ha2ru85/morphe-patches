@@ -94,7 +94,7 @@ jobs:
             --arg page "https://github.com/${GITHUB_REPOSITORY}/tree/builtin-vpn" \
             '{
               created_at: $created_at,
-              description: "Morphe Patches \($base) + Built-in VPN\n\n공식 Morphe 패치 \($base)에 내장 VPN, 뮤직비디오 우선 재생, 전체 화면 버튼, 일시중지 확인 메시지 끄기를 더한 비공식 합본입니다.",
+              description: "Morphe Patches \($base) + Built-in VPN\n\n공식 Morphe 패치 \($base)에 내장 VPN, 뮤직비디오 우선 재생, 전체 화면 버튼, 일시중지 확인 메시지 끄기, 곡 끝에서 멈추면 다음 곡 재생을 더한 비공식 합본입니다.",
               version: $version,
               download_url: $url,
               page_url: $page

@@ -92,6 +92,7 @@ public class Settings extends SharedYouTubeSettings {
 
     // General
     public static final BooleanSetting DISABLE_CONTINUE_WATCHING_PROMPT = new BooleanSetting("morphe_music_disable_continue_watching_prompt", TRUE);
+    public static final BooleanSetting CONTINUE_STUCK_TRACK = new BooleanSetting("morphe_music_continue_stuck_track", TRUE);
     public static final BooleanSetting PAUSE_WHEN_MUTED = new BooleanSetting("morphe_music_pause_when_muted", FALSE, true);
     public static final BooleanSetting CASTING = new BooleanSetting("morphe_music_casting", FALSE, true);
     public static final EnumSetting<TrackChange> CASTING_UPNP_TRACK_CHANGE = new EnumSetting<>("morphe_music_casting_upnp_track_change", TrackChange.QUEUE, parent(CASTING));

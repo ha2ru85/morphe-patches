@@ -270,6 +270,9 @@ Second \"item\" text"</string>
   <!-- interaction.continuewatching.disableContinueWatchingPromptPatch -->
   <string name="morphe_music_disable_continue_watching_prompt_title">일시중지 확인 메시지 끄기</string>
   <string name="morphe_music_disable_continue_watching_prompt_summary">한동안 앱을 만지지 않아도 재생을 멈추고 \'이어서 시청하시겠어요?\'라고 묻지 않습니다</string>
+  <!-- interaction.stucktrack.continueStuckTrackPatch -->
+  <string name="morphe_music_continue_stuck_track_title">곡 끝에서 멈추면 다음 곡 재생</string>
+  <string name="morphe_music_continue_stuck_track_summary">일시정지하지 않았는데 곡 끝에서 재생이 멈추면 다음 곡으로 넘어갑니다</string>
   <!-- interaction.pausewhenmuted.pauseWhenMutedPatch -->
   <string name="morphe_music_pause_when_muted_title">음소거 시 일시정지</string>
   <string name="morphe_music_pause_when_muted_summary">시스템 볼륨이 음소거되면 재생을 일시정지하고, 볼륨을 높이면 다시 시작합니다</string>

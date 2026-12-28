@@ -711,6 +711,54 @@ public final class EnableAudioVideoSwitchPatch {
     }
 
     /**
+     * Changes to song mode if a video plays and the next track is a song without a video. A song has
+     * no video streams, and the playback can stop between the two if the player still wants a video.
+     * The next video changes back to video mode, see {@link #continueVideo}. Main thread.
+     *
+     * @return If the mode was changed.
+     */
+    static boolean prepareModeForNextSong() {
+        AudioVideoModeAccess mode = lastMode.get();
+        QueueAccess access = capturedQueue();
+        if (!preferMusicVideos() || busy || CrossfadePatch.isCrossfadeActive()
+                || mode == null || mode.patch_isAudioMode()
+                || access == null || !access.patch_atvLocal()) return false;
+        String next = videoAt(access, access.patch_atvCurrentIndex() + 1);
+        if (next == null) return false;
+        Counterpart switched = switchedVersions.get(next);
+        if (!playsAsSong(videoVersions.get(next), switched == null ? null : switched.video)) return false;
+
+        Logger.printDebug(() -> "prefer music video: next is a song without video, switching to song mode: " + next);
+        mode.patch_setAudioMode();
+        return true;
+    }
+
+    /**
+     * Undoes {@link #prepareModeForNextSong()} if the video keeps playing. Main thread.
+     */
+    static void restoreModeOfVideo() {
+        AudioVideoModeAccess mode = lastMode.get();
+        if (mode != null && shouldKeepVideo() && mode.patch_isAudioMode()) mode.patch_restoreVideoMode();
+    }
+
+    /**
+     * @param version What {@link #videoVersions} knows of the track, or null if it was not looked up.
+     * @param counterpartIsVideo If the other version of a switched track is the video, or null if not switched.
+     */
+    static boolean playsAsSong(@Nullable String version, @Nullable Boolean counterpartIsVideo) {
+        if (counterpartIsVideo != null) return counterpartIsVideo;
+        return version != null && !IS_VIDEO.equals(version);
+    }
+
+    /**
+     * @return If the queue has a track after the current one. False if the queue is not known.
+     */
+    static boolean hasNextTrack() {
+        QueueAccess access = capturedQueue();
+        return access != null && queueItem(access, access.patch_atvCurrentIndex() + 1) != null;
+    }
+
+    /**
      * Shows the track as a video, since the player plays a video as sound only in song mode.
      * Main thread.
      */

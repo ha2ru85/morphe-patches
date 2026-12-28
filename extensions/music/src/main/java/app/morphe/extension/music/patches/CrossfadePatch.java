@@ -1145,6 +1145,14 @@ public class CrossfadePatch {
         }
     }
 
+    /**
+     * @return If the song must not be followed by the next one, because it repeats or the
+     *         sleep timer stops the playback at its end.
+     */
+    static boolean staysOnCurrentTrack() {
+        return repeatSingleActive || sleepTimerEndOfTrack;
+    }
+
     private static volatile boolean repeatSingleActive = false;
     private static volatile Object lastLoadDescriptor = null;
 
@@ -3455,7 +3463,7 @@ public class CrossfadePatch {
      * The player swap flickers the MediaSession state, which receivers get as pause and
      * play commands, and strict ones drop the connection (#1549).
      */
-    private static boolean isAudioRoutedToCast() {
+    static boolean isAudioRoutedToCast() {
         // The Casting patch streams the audio of one player to the speaker, not through a cast route.
         // A crossfade would cut the end of every song there, and the speaker ignores the player
         // volume, so no fade is heard either.
