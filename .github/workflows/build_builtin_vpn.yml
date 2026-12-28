@@ -6,11 +6,16 @@ on:
     branches:
       - builtin-vpn
 
+# One build at a time, so an older build never replaces the info of a newer one.
+concurrency:
+  group: build-builtin-vpn
+
 jobs:
   build:
     name: Build
     permissions:
-      # write: the last step saves the built bundle to the builtin-vpn-build branch.
+      # write: the last steps save the built bundle to the builtin-vpn-build branch and
+      # its info to the main branch.
       contents: write
       # settings.gradle.kts reads GitHub Packages with this token.
       packages: read
@@ -48,6 +53,7 @@ jobs:
 
       # Saves the built bundle to its own branch, so it can be fetched with git.
       - name: Save bundle to builtin-vpn-build branch
+        id: save
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -59,3 +65,53 @@ jobs:
           git add .
           git commit -q -m "Built-in VPN patches bundle from ${GITHUB_SHA}"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" builtin-vpn-build
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # Morphe Manager reads patches-bundle.json of the main branch when this repository is added
+      # as a source, so it is pointed at the bundle built here. The bundle keeps the version of
+      # Morphe, and the build number added here lets Manager tell a rebuild of it apart.
+      # There is no public_key, as the bundle is not signed.
+      # [skip ci] keeps release.yml, which runs on pushes to main, from starting.
+      - name: Point patches-bundle.json of main at the bundle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUILD_COMMIT: ${{ steps.save.outputs.commit }}
+        run: |
+          file=$(basename out/*.mpp)
+          version="${file#patches-}"
+          version="${version%.mpp}"
+          url="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${BUILD_COMMIT}/${file}"
+
+          # Main is changed only once the bundle can be downloaded and is the one built here.
+          curl -fsSL --retry 5 --retry-all-errors -o downloaded.mpp "$url"
+          cmp downloaded.mpp "out/$file"
+
+          jq -n \
+            --arg created_at "$(date -u +%Y-%m-%dT%H:%M:%S)" \
+            --arg base "$version" \
+            --arg version "${version}-build.${GITHUB_RUN_NUMBER}" \
+            --arg url "$url" \
+            --arg page "https://github.com/${GITHUB_REPOSITORY}/tree/builtin-vpn" \
+            '{
+              created_at: $created_at,
+              description: "Morphe Patches \($base) + Built-in VPN\n\n공식 Morphe 패치 \($base)에 내장 VPN, 뮤직비디오 우선 재생, 전체 화면 버튼을 더한 비공식 합본입니다.",
+              version: $version,
+              download_url: $url,
+              page_url: $page
+            }' > patches-bundle.json
+          cat patches-bundle.json
+
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          for attempt in 1 2 3; do
+            rm -rf main
+            git clone -q --depth 1 --branch main "$remote" main
+            cp patches-bundle.json main/patches-bundle.json
+            cd main
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add patches-bundle.json
+            git commit -q -m "chore: Point patches-bundle.json at the Built-in VPN bundle [skip ci]"
+            if git push -q origin main; then exit 0; fi
+            cd ..
+          done
+          exit 1
