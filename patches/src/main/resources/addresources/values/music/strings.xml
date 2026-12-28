@@ -292,6 +292,9 @@ Pausing crossfade to watch a music video can leave some videos black. Pausing cr
     <string name="morphe_music_shuffle_unplayed_albums_title">Shuffle only unplayed album tracks</string>
     <string name="morphe_music_shuffle_unplayed_albums_summary">Turning on shuffle during an album keeps the tracks that already played before the current track, and shuffles only the rest</string>
 
+    <!-- interaction.continuewatching.disableContinueWatchingPromptPatch -->
+    <string name="morphe_music_disable_continue_watching_prompt_title">Disable \'Continue watching?\' prompt</string>
+    <string name="morphe_music_disable_continue_watching_prompt_summary">Playback no longer pauses to ask if you are still there after a period of inactivity</string>
     <!-- interaction.pausewhenmuted.pauseWhenMutedPatch -->
     <string name="morphe_music_pause_when_muted_title">Pause when muted</string>
     <string name="morphe_music_pause_when_muted_summary">Pauses playback when the system volume is muted and resumes it when the volume is raised</string>
