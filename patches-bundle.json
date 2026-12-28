@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-28T04:48:14",
-  "description": "Morphe Patches 2.9.0-dev.3 + Built-in VPN\n\n공식 Morphe 패치 2.9.0-dev.3에 내장 VPN, 뮤직비디오 우선 재생, 전체 화면 버튼을 더한 비공식 합본입니다.",
-  "version": "2.9.0-dev.3-build.33",
-  "download_url": "https://raw.githubusercontent.com/ha2ru85/morphe-patches/9ac3971c4fc79eaebce3081fad6c317cf7cf338e/patches-2.9.0-dev.3.mpp",
+  "created_at": "2026-12-28T06:46:39",
+  "description": "Morphe Patches 2.9.0-dev.3 + Built-in VPN\n\n공식 Morphe 패치 2.9.0-dev.3에 내장 VPN, 뮤직비디오 우선 재생, 전체 화면 버튼, 일시중지 확인 메시지 끄기를 더한 비공식 합본입니다.",
+  "version": "2.9.0-dev.3-build.34",
+  "download_url": "https://raw.githubusercontent.com/ha2ru85/morphe-patches/cba6192079dc6a817147eb62da6315b9752e9649/patches-2.9.0-dev.3.mpp",
   "page_url": "https://github.com/ha2ru85/morphe-patches/tree/builtin-vpn"
 }
