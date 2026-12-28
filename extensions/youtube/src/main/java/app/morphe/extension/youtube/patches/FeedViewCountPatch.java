@@ -1178,6 +1178,14 @@ public final class FeedViewCountPatch {
                     // The duration is drawn by the view of the whole thumbnail.
                     info.thumbnail = new Rect(rect);
                     info.thumbnailShowsDuration = true;
+                    // The view can also hold the texts below the thumbnail, which is then the image below the duration.
+                    Rect textRect = FeedVideoCardsPatch.getTextBounds(view, drawnText);
+                    root.offsetDescendantRectToMyCoords(view, textRect);
+                    Rect image = FeedVideoCardsPatch.findBadgeImage(root, textRect);
+                    if (image != null && image.height() < rect.height()
+                            - TOLERANCE_DP * root.getResources().getDisplayMetrics().density) {
+                        info.thumbnail = new Rect(image);
+                    }
                 }
             }
         }
@@ -1408,6 +1416,21 @@ public final class FeedViewCountPatch {
             addBadgeIcons(group, badge);
         }
         return badge;
+    }
+
+    /**
+     * @return The space between the badges of the app and the edge of the thumbnail on the side of the duration,
+     *         which the badges on the other side also have.
+     */
+    static int getBadgeMargin(View host, Rect duration, Rect thumbnail) {
+        final boolean rtl = isRtl(host);
+        Rect badge = duration;
+        // Another badge fits beside the duration badge only if there is more space than the badge is high.
+        if ((rtl ? duration.left - thumbnail.left : thumbnail.right - duration.right) > duration.height()
+                && host instanceof ViewGroup root) {
+            badge = GlassThumbnailBadgesPatch.findOutermostBadge(root, duration, thumbnail, rtl);
+        }
+        return Math.max(0, rtl ? badge.left - thumbnail.left : thumbnail.right - badge.right);
     }
 
     /**
@@ -1869,8 +1892,7 @@ public final class FeedViewCountPatch {
             if (duration != null) {
                 top = duration.top;
                 bottom = duration.bottom;
-                margin = Math.max(0, rtl ? duration.left - frame.left : frame.right - duration.right)
-                        + px(EXTRA_MARGIN_DP);
+                margin = getBadgeMargin(host, duration, frame) + px(EXTRA_MARGIN_DP);
             } else {
                 bottom = frame.bottom - px(FALLBACK_MARGIN_DP);
                 top = bottom - px(FALLBACK_HEIGHT_DP);
@@ -1979,6 +2001,7 @@ public final class FeedViewCountPatch {
             radii[6] = radii[7] = left;
             rect.set(bounds);
             if (host == null || !glass.draw(canvas, host, rect, radii, 0, 0, alpha)) {
+                GlassThumbnailBadgesPatch.roundWithoutGlass(radii, rect.height());
                 backgroundPath.reset();
                 backgroundPath.addRoundRect(rect, radii, Path.Direction.CW);
                 canvas.drawPath(backgroundPath, backgroundPaint);

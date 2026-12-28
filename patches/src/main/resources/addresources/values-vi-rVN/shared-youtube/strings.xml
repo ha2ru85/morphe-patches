@@ -195,7 +195,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Hiện đang đăng nhập vào \'Android VR\'</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Để sử dụng tính năng này, hãy thay đổi \"Client mặc định\" thành \"Android VR\"</string>
-  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_microg_remote_auth_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Được điều khiển bởi MicroG
 
 Để sử dụng quy trình đăng nhập cũ, hãy tắt \"Đăng nhập vào các ứng dụng Google\""</string>
@@ -205,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
 Để đăng nhập, hãy nhấn tiếp tục bên dưới"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Đăng xuất</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Hướng dẫn</string>
-  <!-- "Open website" must use the same translation as gms_core_dialog_open_website_text -->
+  <!-- "Open website" must use the same translation as microg_dialog_open_website_text -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Mã kích hoạt: %s
 
 1. Bấm \"Mở trang web\" dưới đây để mở trang web \"Kết nối thiết bị\"
@@ -258,9 +258,12 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_hide_notification_media_prev_next_summary">Ẩn các nút Trước và Tiếp theo trong thông báo phương tiện, màn hình khóa và điều khiển tai nghe</string>
   <string name="morphe_disable_notification_media_seekbar_title">Tắt thanh trượt</string>
   <string name="morphe_disable_notification_media_seekbar_summary">Ngăn không cho kéo thanh tiến trình trên màn hình khóa và bảng thông báo</string>
-  <string name="morphe_seek_notification_media_prev_next_title">Tìm kiếm với nút Trước &amp; Sau</string>
-  <string name="morphe_seek_notification_media_prev_next_ai_hint">Khiến các nút trên thông báo và màn hình khóa tua đi và tua lại thay vì thay đổi bài hát</string>
-  <string name="morphe_seek_notification_media_prev_next_summary">Thay đổi điều khiển cho thông báo phương tiện, màn hình khóa và tai nghe để tua thay vì chuyển video</string>
+  <string name="morphe_notification_media_prev_next_title">Nút Trước &amp; Tiếp theo</string>
+  <string name="morphe_notification_media_prev_next_ai_hint">Làm cho các nút trên thông báo và màn hình khóa tua tới và tua lui thay vì chuyển video</string>
+  <string name="morphe_notification_media_prev_next_summary">Dành cho điều khiển thông báo phương tiện, màn hình khóa và tai nghe</string>
+  <string name="morphe_notification_media_prev_next_entry_change_video">Đổi video</string>
+  <string name="morphe_notification_media_prev_next_entry_seek">Tua lại và tua tới</string>
+  <string name="morphe_notification_media_prev_next_entry_hide">Ẩn</string>
   <string name="morphe_seek_notification_media_rewind_length_title">Độ dài tua lại</string>
   <string name="morphe_seek_notification_media_rewind_length_summary">Giây để tua lại bằng nút Trước</string>
   <string name="morphe_seek_notification_media_fast_forward_length_title">Độ dài tua nhanh</string>
@@ -373,8 +376,8 @@ Tuy nhiên, việc này cũng sẽ ghi lại một số dữ liệu người dù
   <!-- misc.spoof.microGStreamSpoofingPatch -->
   <string name="morphe_microg_stream_spoofing_title">Giả mạo luồng Morphe MicroG</string>
   <string name="morphe_microg_stream_spoofing_entry_1">Đang tắt</string>
-  <string name="morphe_microg_stream_spoofing_entry_2">Sử dụng giả mạo cục bộ Morphe MicroG (khuyên dùng)</string>
-  <string name="morphe_microg_stream_spoofing_entry_3">Sử dụng giả mạo API Morphe MicroG</string>
+  <string name="morphe_microg_stream_spoofing_entry_2">Giả lập cục bộ Morphe MicroG (được khuyến nghị)</string>
+  <string name="morphe_microg_stream_spoofing_entry_3">Giả lập API Morphe MicroG</string>
   <string name="morphe_microg_stream_spoofing_unsupported_toast">Hãy cập nhật MicroG. Phiên bản đã cài đặt không hỗ trợ giả mạo luồng</string>
   <string name="morphe_microg_stream_spoofing_dialog_title">Giả mạo luồng Morphe MicroG không hoạt động</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
@@ -502,6 +505,10 @@ ID của video bạn xem được gửi đến API Return YouTube Dislike, và l
   <string name="morphe_glass_category_title">Kính</string>
   <string name="morphe_cancel">Hủy</string>
   <string name="morphe_comments_screen_summary">Chọn những thành phần sẽ hiển thị trong phần bình luận</string>
+  <string name="morphe_comment_translate_title">Dịch bình luận</string>
+  <string name="morphe_comment_translate_summary">Dịch bình luận ngay khi chúng xuất hiện trên màn hình</string>
+  <string name="morphe_comment_translate_style_title">Kiểu dịch</string>
+  <string name="morphe_comment_translate_style_original_and_translated">Gốc (đã dịch)</string>
   <string name="morphe_copy_code">Sao chép mã</string>
   <string name="morphe_corner_radius_title">Bán kính góc</string>
   <string name="morphe_do_not_show_again">Không hiện lại nữa</string>
@@ -542,7 +549,9 @@ ID của video bạn xem được gửi đến API Return YouTube Dislike, và l
   <string name="morphe_private_user_id_title">Mã người dùng riêng tư</string>
   <string name="morphe_rename">Đổi tên</string>
   <string name="morphe_show_settings_button_title">Hiện nút Cài đặt</string>
-  <string name="morphe_show_settings_button_type_title">Thao tác nút cài đặt</string>
+  <string name="morphe_settings_button_entry_off">Tắt</string>
+  <string name="morphe_settings_button_entry_morphe">Nhấn để mở cài đặt Morphe, nhấn giữ để mở cài đặt ứng dụng</string>
+  <string name="morphe_settings_button_entry_app">Nhấn để mở cài đặt ứng dụng, nhấn giữ để mở cài đặt Morphe</string>
   <string name="morphe_show_video_effect_menu_title">Hiện menu hiệu ứng video</string>
   <string name="morphe_submit">Gửi</string>
   <string name="morphe_time_adjustment_step_title">Mức tua thời gian</string>

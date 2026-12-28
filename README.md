@@ -35,15 +35,15 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v2.8.0-dev.5](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.8.0-dev.5)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;332 patches total
+> **[v2.9.0-dev.3](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.9.0-dev.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;340 patches total
 <details>
-<summary>📦 YouTube Music&nbsp;&nbsp;•&nbsp;&nbsp;77 patches</summary>
+<summary>📦 YouTube Music&nbsp;&nbsp;•&nbsp;&nbsp;81 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 🧪&nbsp;9.51.51 | 🧪&nbsp;9.50.51 | 🧪&nbsp;9.44.56 | 9.35.54 | 9.15.51 |
-| :---: | :---: | :---: | :---: | :---: |
+| 🧪&nbsp;9.51.51 | 🧪&nbsp;9.50.51 | 🧪&nbsp;9.44.56 | 9.40.51 | 9.35.54 | 9.15.51 |
+| :---: | :---: | :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -79,7 +79,6 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 | [Force portrait orientation](#force-portrait-orientation) | Adds an option to keep the app in portrait orientation when the device is rotated. |  |
 | [Gemini support for Android Auto](#gemini-support-for-android-auto) | Adds support for Gemini voice requests in Android Auto, such as "Hey Google, play ... on Morphe Music". |  |
 | [Glass menus](#glass-menus) | Adds an option to show the menus as frosted glass, with the content behind the menu blurred. This patch works on Android 12 and newer. |  |
-| [GmsCore support](#gmscore-support) | Allows the app to work without root by using a different package name when patched using a GmsCore instead of Google Play Services. |  |
 | [Gradient effects](#gradient-effects) | Adds options to disable gradient background effects in the player, Home tab, and playlist or album headers. |  |
 | [Hide ads](#hide-ads) | Adds options to hide fullscreen ads, Premium promotions and video ads. |  |
 | [Hide flyout menu components](#hide-flyout-menu-components) | Adds options to hide individual items from the player and queue flyout menus. |  |
@@ -88,7 +87,9 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 | [Jam queue sharing](#jam-queue-sharing) | Shares the host queue and playback controls through an authenticated Jam bridge. Root installation is not supported. |  |
 | [Manual song replacement](#manual-song-replacement) | Adds an option to replace songs of playlists with another song or video, using a YouTube or YouTube Music link. |  |
 | [Media notification controls](#media-notification-controls) | Adds options to disable the seekbar and previous/next buttons in the media notification and headphone controls. |  |
+| [MicroG support](#microg-support) | Allows the app to work without root by using a different package name when patched using a GmsCore instead of Google Play Services. |  |
 | [Miniplayer previous and next buttons](#miniplayer-previous-and-next-buttons) | Adds options to show previous and next track buttons in the miniplayer. |  |
+| [Miniplayer top progress bar](#miniplayer-top-progress-bar) | Adds an option to show the miniplayer progress bar when the miniplayer is at the top of the screen. |  |
 | [Navigation bar](#navigation-bar) | Adds options to hide and change the bottom navigation bar (such as the Upgrade button) and the upper navigation toolbar. |  |
 | [Network proxy](#network-proxy) | Adds settings to route supported network requests through an HTTP or HTTPS proxy. Including this patch may cause connectivity problems on certain devices |  |
 | [No automatic mix](#no-automatic-mix) | Adds an option to play a single song without filling the queue with a mix. The mix becomes autoplay songs instead, so the autoplay setting decides whether it plays. |  |
@@ -113,28 +114,31 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 | [Settings assistant](#settings-assistant) | Adds AI search to the settings search: describe what you want to do, and on-device Gemini Nano or a downloaded AI model finds the settings. |  |
 | [Settings menu filter](#settings-menu-filter) | Adds an option to hide items on the standard YouTube Music settings screen by their visible name. |  |
 | [Share links of other music services](#share-links-of-other-music-services) | Adds a button to the system share sheet of songs that copies the Spotify, Apple Music, Deezer or TIDAL link of the song. The title and artist are sent to Apple Music or Deezer to find their link, and to ListenBrainz to find the Spotify link. |  |
+| [Show upload date](#show-upload-date) | Adds an option to show the upload date of songs and videos under the artist, in the player and in the song menu. |  |
 | [Shuffle only unplayed album tracks](#shuffle-only-unplayed-album-tracks) | Adds an option to shuffle only the album tracks that have not played yet when shuffle is turned on during an album. |  |
 | [Skip silence](#skip-silence) | Adds an option to automatically skip silent pauses in audio playback. |  |
 | [Smart downloads](#smart-downloads) | Adds an option to automatically download the songs that are played often, and to remove them when they are no longer played. |  |
 | [Smart loudness control](#smart-loudness-control) | Adds an option to change the loudness target of loudness normalization from the player menu, to raise the volume of quiet tracks, and to change the sound with an equalizer, effects and 8D audio. |  |
 | [SoundProof](#soundproof) | Adds an option to skip tracks of artists reported as AI in the SoundProof community database. |  |
+| [Spectrogram](#spectrogram) | Adds an option to show a live spectrogram of the song from the player menu or a button in the player. |  |
 | [SponsorBlock](#sponsorblock) | Adds options to enable and configure SponsorBlock, which can skip non-music segments. |  |
 | [Spoof app version](#spoof-app-version) | Adds an option to trick the app into thinking you are running an older version. |  |
 | [Spoof video streams](#spoof-video-streams) | Adds options to spoof the client video streams to fix playback. |  |
 | [Theme](#theme) | Adds options for theming, and settings to change the app foreground and background colors. | • Dark theme color |
 | [Third-party lyrics](#third-party-lyrics) | Adds synced lyrics from 20+ providers with word-sync karaoke, translation, romanization, ruby, fullscreen, sharing and offline dictionaries. |  |
+| [Translate comments](#translate-comments) | Adds an option to automatically translate comments. |  |
 | [Video effects](#video-effects) | Adds an option to change the colors of videos or add visual effects, such as black and white. |  |
 
 </details>
 
 <details>
-<summary>📦 YouTube&nbsp;&nbsp;•&nbsp;&nbsp;147 patches</summary>
+<summary>📦 YouTube&nbsp;&nbsp;•&nbsp;&nbsp;150 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 🧪&nbsp;21.50.524 | 🧪&nbsp;21.49.128 | 🧪&nbsp;21.47.485 | 21.35.448 | 21.28.208 | 21.23.492 | 20.26.46 |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 🧪&nbsp;21.51.370 | 🧪&nbsp;21.50.524 | 🧪&nbsp;21.49.128 | 21.40.166 | 21.35.448 | 21.28.208 | 21.23.492 | 20.26.46 |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -157,7 +161,7 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 | [Channel whitelist](#channel-whitelist) | Adds options to allow whitelisting specific channels to show ads or override playback speeds. |  |
 | [Check watch history domain name resolution](#check-watch-history-domain-name-resolution) | Checks if the device DNS server is preventing user watch history from being saved. |  |
 | [Comment search](#comment-search) | Adds a button to the comments to show only the loaded comments that contain the searched words. |  |
-| [Copy text](#copy-text) | Adds options to copy the video title and comments, and to select text of video descriptions and posts, by tapping and holding them. |  |
+| [Copy text](#copy-text) | Adds options to copy the video title, comments and posts, and to select text of video descriptions and posts, by tapping and holding them. |  |
 | [Copy video link](#copy-video-link) | Adds options to display buttons in the video player to copy video links, and an item to the menu of the Shorts player. |  |
 | [Custom branding](#custom-branding) | Adds options to change the app icon and app name. For mounted (root) installations the branding is applied while patching, because it cannot be changed from the app settings. | • App name<br>• Custom icon<br>• App icon |
 | [Custom font](#custom-font) | Adds an option to show the app with the device system font or a custom TTF or OTF font file instead of YouTube Sans. |  |
@@ -197,9 +201,8 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 | [Fullscreen video scale](#fullscreen-video-scale) | Adds options to stretch or zoom videos to fill the screen in fullscreen mode, or to align videos to the top or bottom of the screen. |  |
 | [Ghost mode](#ghost-mode) | Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations. |  |
 | [Glass menus](#glass-menus) | Adds an option to show the menus as frosted glass, with the content behind the menu blurred. This patch works on Android 12 and newer. |  |
-| [Glass player control buttons](#glass-player-control-buttons) | Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay as frosted glass. |  |
+| [Glass player control buttons](#glass-player-control-buttons) | Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass. |  |
 | [Glass thumbnail badges](#glass-thumbnail-badges) | Adds an option to draw the badges on the thumbnails of feed videos as frosted glass. |  |
-| [GmsCore support](#gmscore-support) | Allows the app to work without root by using a different package name when patched using a GmsCore instead of Google Play Services. |  |
 | [Hide Shorts components](#hide-shorts-components) | Adds options to hide components related to Shorts. | • Hide Shorts app shortcut<br>• Hide Shorts widget |
 | [Hide ads](#hide-ads) | Adds options to hide general ads, Premium promotions and video ads. |  |
 | [Hide autoplay preview](#hide-autoplay-preview) | Adds an option to hide the autoplay preview at the end of videos. |  |
@@ -217,11 +220,13 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 | [Hide video action buttons](#hide-video-action-buttons) | Adds options to hide video action buttons in fullscreen and portrait modes. |  |
 | [Hold gesture](#hold-gesture) | Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player. |  |
 | [Keyboard shortcuts](#keyboard-shortcuts) | Adds options to control the player from a hardware keyboard, using the same keys the website does. |  |
-| [Liquid glass](#liquid-glass) | Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges and the player and miniplayer buttons as liquid glass. Before Android 13 a simpler glass is drawn. |  |
+| [Liquid glass](#liquid-glass) | Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and the player and miniplayer buttons as liquid glass. Before Android 13 a simpler glass is drawn. |  |
+| [Live stream calendar](#live-stream-calendar) | Adds an option to add an upcoming live stream to the calendar of the device when 'Notify me' is tapped, and to remove it when the reminder is turned off. |  |
 | [Loop count](#loop-count) | Adds a player settings menu item to choose how many times the app loops a video, before it plays the next video. In a playlist, the loop count is remembered for each video. |  |
 | [Loop video](#loop-video) | Adds an option to loop videos and display loop video button in the video player. |  |
 | [Mark as watched](#mark-as-watched) | Adds an item to the menus of videos in the feeds that adds the video to your watch history without playing it. |  |
 | [Media notification controls](#media-notification-controls) | Adds options to disable the seekbar and previous/next buttons in the media notification and headphone controls. |  |
+| [MicroG support](#microg-support) | Allows the app to work without root by using a different package name when patched using a GmsCore instead of Google Play Services. |  |
 | [Miniplayer](#miniplayer) | Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from. |  |
 | [Mute button](#mute-button) | Adds an option to show a player button that mutes the video audio. |  |
 | [Navigation bar](#navigation-bar) | Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar. | • Hide Search app shortcut<br>• Hide Subscriptions app shortcut |
@@ -231,7 +236,7 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 | [Open Shorts in regular player](#open-shorts-in-regular-player) | Adds options to open Shorts in the regular video player. |  |
 | [Open channel of live avatar](#open-channel-of-live-avatar) | Adds an option to prevent a channel's current live video from opening when tapping its avatar. |  |
 | [Open links externally](#open-links-externally) | Adds an option to always open links in your browser instead of with the in-app browser. |  |
-| [Open post images in fullscreen](#open-post-images-in-fullscreen) | Adds an option to open the images of posts in fullscreen with one tap, instead of the posts feed. |  |
+| [Open post images in fullscreen](#open-post-images-in-fullscreen) | Adds options to open the images of posts in fullscreen, to show the full text of the posts of community shelves, and to disable opening the community by tapping these posts. |  |
 | [Open shared links](#open-shared-links) | Adds YouTube to the share menu of other apps, to open YouTube links in shared text. |  |
 | [Open system share sheet](#open-system-share-sheet) | Adds an option to always open the system share sheet instead of the in-app share sheet. |  |
 | [Open videos fullscreen](#open-videos-fullscreen) | Adds options to automatically open videos in fullscreen portrait or landscape mode. |  |
@@ -241,7 +246,7 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 | [Playback buffer](#playback-buffer) | Adds an option to change the video playback buffer size. |  |
 | [Playback in feeds](#playback-in-feeds) | Adds the 'Playback in feeds' setting of YouTube to the Morphe settings, where it is always available even if YouTube hides it, and an option to show the seek buttons of the videos that play in feeds. |  |
 | [Playback speed](#playback-speed) | Adds options to customize available playback speeds, set a default playback speed, and show a speed dialog button in the video player. |  |
-| [Player icon style](#player-icon-style) | Adds an option to change the style of the player button icons. | • Custom icons |
+| [Player icon style](#player-icon-style) | Adds options to change the style and the color of the player button icons. | • Custom icons |
 | [Playlist button](#playlist-button) | Adds an option to display a button in the video player that opens the playlist panel. |  |
 | [Playlist cleanup](#playlist-cleanup) | Adds an item to the menus of playlists and to the settings that removes many videos of a playlist at once. |  |
 | [Playlist improvements](#playlist-improvements) | Adds options to widen playlist drag handles, reorder videos by long press, hide removal confirmations, keep the position of the playlist panel, and restore the old button that opens the playlist below the player. |  |
@@ -269,15 +274,17 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 | [Shorts seekbar position](#shorts-seekbar-position) | Adds options to move the seekbar of the Shorts player up and change its side margins. |  |
 | [Skip silence](#skip-silence) | Adds an option to automatically skip silent pauses in audio playback. |  |
 | [Sleep timer button](#sleep-timer-button) | Adds an option to display a button in the video player that opens the sleep timer. |  |
-| [Snackbar](#snackbar) | Adds options to hide the snackbar or change its colors and shape. |  |
+| [Snackbar](#snackbar) | Adds options to hide the snackbar, draw it as glass, or change its colors and shape. |  |
 | [SponsorBlock](#sponsorblock) | Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content. |  |
 | [Spoof app version](#spoof-app-version) | Adds an option to trick the app into thinking you are running an older version. |  |
 | [Spoof device dimensions](#spoof-device-dimensions) | Adds an option to spoof the device dimensions which can unlock higher video qualities. |  |
 | [Spoof video streams](#spoof-video-streams) | Adds options to spoof the client video streams to fix playback. |  |
 | [Swipe controls](#swipe-controls) | Adds options to enable and configure volume and brightness swipe controls. |  |
 | [Theme](#theme) | Adds options for theming, and settings to change the app foreground and background colors. | • Dark theme color<br>• Light theme color |
+| [Translate comments](#translate-comments) | Adds an option to automatically translate comments. |  |
 | [Translate live chat](#translate-live-chat) | Adds an option to translate live chat and live chat replay messages. |  |
 | [Translate posts](#translate-posts) | Adds a menu item to translate the text of posts. |  |
+| [Uncensor thumbnails](#uncensor-thumbnails) | Adds an option to show the thumbnails that YouTube blurs as sensitive content without the blur. |  |
 | [Ungroup notifications](#ungroup-notifications) | Adds an option to show every video of the notifications that YouTube groups by channel as its own notification. |  |
 | [Video bookmarks](#video-bookmarks) | Adds options to display buttons in the video player to bookmark times of videos and to show the saved bookmarks. |  |
 | [Video delay](#video-delay) | Adds an option to delay the video, to keep it in sync with laggy Bluetooth audio. |  |
@@ -289,20 +296,21 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 </details>
 
 <details>
-<summary>📦 Reddit&nbsp;&nbsp;•&nbsp;&nbsp;103 patches</summary>
+<summary>📦 Reddit&nbsp;&nbsp;•&nbsp;&nbsp;104 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 🧪&nbsp;2026.51.0 | 🧪&nbsp;2026.50.0 | 🧪&nbsp;2026.49.0 | 2026.40.0 | 2026.24.0 | 2026.10.0 |
+| 🧪&nbsp;2026.52.0 | 🧪&nbsp;2026.51.0 | 🧪&nbsp;2026.50.0 | 2026.40.0 | 2026.24.0 | 2026.10.0 |
 | :---: | :---: | :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Always show Hide](#always-show-hide) | Adds an option to always show Hide in the menu of feed posts, also when Reddit replaces it with recommendation options. This patch works with Reddit 2026.40.0 and newer. |  |
 | [App icon](#app-icon) | Adds an option to select from the Reddit app icons available in the manifest. |  |
+| [Auto captions](#auto-captions) | Adds an option to show captions over videos as they play, made on your phone. This patch works with Reddit 2026.40.0 and newer. |  |
 | [AutoModerator comments](#automoderator-comments) | Adds an option to collapse or hide comments from u/AutoModerator, other bot accounts and comments pinned by moderators. |  |
-| [Change start page](#change-start-page) | Adds an option to open a navigation bar tab, shortcut or custom feed when launching Reddit from the app icon. |  |
+| [Change start page](#change-start-page) | Adds an option to open a navigation bar tab, shortcut, Latest feed or custom feed when launching Reddit from the app icon. |  |
 | [Chat bubbles](#chat-bubbles) | Adds an option to open a chat in a floating bubble from the long-press menu of a chat. This patch works with Reddit 2026.45.0 and newer. |  |
 | [Collapse all comments](#collapse-all-comments) | Adds an option to show a button next to the comment count of a post that collapses or expands all comments. This patch works with Reddit 2026.40.0 and newer. |  |
 | [Collapsed page headers](#collapsed-page-headers) | Adds an option to open communities, custom feeds and profiles with the header collapsed into the top bar. Collapsing community headers works with Reddit 2026.24.0 and newer. |  |

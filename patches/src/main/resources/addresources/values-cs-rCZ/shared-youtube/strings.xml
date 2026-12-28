@@ -195,7 +195,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Aktuálně přihlášeno do \"Android VR\"</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Chcete-li tuto funkci použít, změňte \"Výchozí klient\" na \"Android VR\"</string>
-  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_microg_remote_auth_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Ovládáno aplikací MicroG
 
 Pro použití staršího procesu přihlášení zakažte možnost „Přihlášení k aplikacím Google“"</string>
@@ -205,7 +205,7 @@ Pro použití staršího procesu přihlášení zakažte možnost „Přihláše
 Chcete-li se přihlásit, stiskněte níže tlačítko Pokračovat"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Odhlásit se</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Pokyny</string>
-  <!-- "Open website" must use the same translation as gms_core_dialog_open_website_text -->
+  <!-- "Open website" must use the same translation as microg_dialog_open_website_text -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Kód pro aktivaci: %s
 
 1. Stiskněte Otevřít web níže a otevřete webovou stránku Connect a device (Připojit zařízení)
@@ -258,9 +258,12 @@ Chcete-li se přihlásit, stiskněte níže tlačítko Pokračovat"</string>
   <string name="morphe_hide_notification_media_prev_next_summary">Skrývá tlačítka Předchozí a Další v oznámení o médiích, na zamykací obrazovce a v ovládacích prvcích sluchátek.</string>
   <string name="morphe_disable_notification_media_seekbar_title">Zakázat posuvník</string>
   <string name="morphe_disable_notification_media_seekbar_summary">Zabrání přetahování posuvníku na zamykací obrazovce a v panelu oznámení</string>
-  <string name="morphe_seek_notification_media_prev_next_title">Hledání s předchozími a následujícími tlačítky</string>
-  <string name="morphe_seek_notification_media_prev_next_ai_hint">Nastaví tlačítka v oznámeních a na obrazovce zámku tak, aby přesunula přehrávání vpřed a vzad místo změny skladeb</string>
-  <string name="morphe_seek_notification_media_prev_next_summary">Změna ovládání pro notifikaci médií, zamykací obrazovku a sluchátka pro hledání místo přepínání videí</string>
+  <string name="morphe_notification_media_prev_next_title">Tlačítka Předchozí &amp; Další</string>
+  <string name="morphe_notification_media_prev_next_ai_hint">Tlačítka v oznámení a na zamykací obrazovce přeskakují dopředu a dozadu místo změny skladby</string>
+  <string name="morphe_notification_media_prev_next_summary">Pro ovládání v oznámení médií, na zamykací obrazovce a ovládání sluchátek</string>
+  <string name="morphe_notification_media_prev_next_entry_change_video">Změna videí</string>
+  <string name="morphe_notification_media_prev_next_entry_seek">Přetáčení vpřed a vzad</string>
+  <string name="morphe_notification_media_prev_next_entry_hide">Skrýt</string>
   <string name="morphe_seek_notification_media_rewind_length_title">Délka rychlého posunu zpět</string>
   <string name="morphe_seek_notification_media_rewind_length_summary">Sekundy pro rychlý posun zpět pomocí tlačítka Předchozí</string>
   <string name="morphe_seek_notification_media_fast_forward_length_title">Délka rychlého posunu vpřed</string>
@@ -373,8 +376,8 @@ Bude však zaznamenávat i některá uživatelská data, jako je vaše IP adresa
   <!-- misc.spoof.microGStreamSpoofingPatch -->
   <string name="morphe_microg_stream_spoofing_title">Simulace streamů Morphe MicroG</string>
   <string name="morphe_microg_stream_spoofing_entry_1">Zakázáno</string>
-  <string name="morphe_microg_stream_spoofing_entry_2">Použít lokální simulaci Morphe MicroG (doporučeno)</string>
-  <string name="morphe_microg_stream_spoofing_entry_3">Použít simulaci API Morphe MicroG</string>
+  <string name="morphe_microg_stream_spoofing_entry_2">Lokální spoofing Morphe MicroG (doporučeno)</string>
+  <string name="morphe_microg_stream_spoofing_entry_3">Spoofing API Morphe MicroG</string>
   <string name="morphe_microg_stream_spoofing_unsupported_toast">Aktualizujte MicroG. Nainstalovaná verze nepodporuje simulaci streamů</string>
   <string name="morphe_microg_stream_spoofing_dialog_title">Simulace streamů Morphe MicroG nefunguje</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
@@ -504,6 +507,10 @@ ID videa, které sledujete, je odesláno do API Return YouTube Dislike a vaše l
   <string name="morphe_glass_category_title">Sklo</string>
   <string name="morphe_cancel">Zrušit</string>
   <string name="morphe_comments_screen_summary">Vyberte, které prvky se mají zobrazovat v sekci komentářů</string>
+  <string name="morphe_comment_translate_title">Přeložit komentáře</string>
+  <string name="morphe_comment_translate_summary">Překládá komentáře, jakmile se zobrazí na obrazovce</string>
+  <string name="morphe_comment_translate_style_title">Styl překladu</string>
+  <string name="morphe_comment_translate_style_original_and_translated">Originál (přeložený)</string>
   <string name="morphe_copy_code">Kopírovat kód</string>
   <string name="morphe_corner_radius_title">Zaoblení rohů</string>
   <string name="morphe_do_not_show_again">Nezobrazovat znovu</string>
@@ -544,7 +551,9 @@ ID videa, které sledujete, je odesláno do API Return YouTube Dislike a vaše l
   <string name="morphe_private_user_id_title">Vaše soukromé uživatelské ID</string>
   <string name="morphe_rename">Přejmenovat</string>
   <string name="morphe_show_settings_button_title">Zobrazit tlačítko Nastavení</string>
-  <string name="morphe_show_settings_button_type_title">Nastavení tlačítka akcí</string>
+  <string name="morphe_settings_button_entry_off">Vypnuto</string>
+  <string name="morphe_settings_button_entry_morphe">Klepnutí otevře nastavení Morphe, dlouhé stisknutí otevře nastavení aplikace</string>
+  <string name="morphe_settings_button_entry_app">Klepnutí otevře nastavení aplikace, dlouhé stisknutí otevře nastavení Morphe</string>
   <string name="morphe_show_video_effect_menu_title">Zobrazit nabídku video efektů</string>
   <string name="morphe_submit">Odeslat</string>
   <string name="morphe_time_adjustment_step_title">Krok úpravy času</string>

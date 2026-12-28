@@ -71,6 +71,8 @@ import app.morphe.extension.shared.settings.preference.SeekBarPreference;
 import app.morphe.extension.shared.theme.BaseThemePatch;
 import app.morphe.extension.shared.theme.ThemeColorPatch;
 import app.morphe.extension.shared.theme.ThemeUtils;
+import app.morphe.extension.shared.ui.ColorLuma;
+import app.morphe.extension.shared.ui.ViewParents;
 import app.morphe.extension.shared.utils.Bytes;
 import app.morphe.extension.shared.utils.StreamUtils;
 import app.morphe.extension.youtube.ambientlight.PageAmbientColors;
@@ -96,6 +98,21 @@ public class ThemePatch extends BaseThemePatch {
      */
     private static final int DARK_CHIP_AND_CARD_COLOR = 0xFF212121;
 
+    /** The gray of YouTube that the feed video cards have on a white page. */
+    private static final int LIGHT_CARD_COLOR = 0xFFF2F2F2;
+
+    /** The white of a card that is not themed. Only exact colors are themed, see {@link #getFeedCardColor}. */
+    private static final int WHITE_CARD_COLOR = Color.WHITE ^ 0x100;
+
+    /** A white card does not stand out from a page that is darker than it by less than this. */
+    private static final int LIGHT_CARD_LUMA_TOLERANCE = 6;
+
+    /** The colors of the last light card and its page that were logged. */
+    private static String loggedLightCardColors = "";
+
+    /** The lowest red, green or blue of the colors of the gradient of the feed video cards of the light theme. */
+    private static final int LIGHT_CARD_FADE_MIN_CHANNEL = 0xF0;
+
     private static final int[] DARK_VALUES = {
             0xFF282828, // Explore drawer background.
             DARK_CHIP_AND_CARD_COLOR,
@@ -108,6 +125,12 @@ public class ThemePatch extends BaseThemePatch {
     };
 
     private static final int FEED_ID = ResourceUtils.getIdentifier(ResourceType.ID, "results");
+
+    private static final int WATCH_LIST_ID = ResourceUtils.getIdentifier(ResourceType.ID, "watch_list");
+
+    /** The container of a page, which has the background color of the page. */
+    private static final int PANE_FRAGMENT_CONTAINER_ID =
+            ResourceUtils.getIdentifier(ResourceType.ID, "pane_fragment_container");
 
     /**
      * The view the app dims the status bar with, drawn over the Shorts player.
@@ -288,6 +311,13 @@ public class ThemePatch extends BaseThemePatch {
     }
 
     /**
+     * Backgrounds with a color of the feed video cards, whose color was chosen before their view was added to a window,
+     * see {@link #onBackgroundDraw}.
+     */
+    private static final Set<Drawable> unattachedCardBackgrounds =
+            Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap<>()));
+
+    /**
      * Injection point.
      * <p>
      * Called with the original color of a Litho background drawable, before {@link #getValue(int)}.
@@ -296,7 +326,16 @@ public class ThemePatch extends BaseThemePatch {
     @ColorInt
     public static int getFeedCardColor(Drawable drawable, @ColorInt int color) {
         try {
-            if (color == DARK_CHIP_AND_CARD_COLOR && keepsFeedCardColor(getDrawableView(drawable))) {
+            final boolean isDarkCard = color == DARK_CHIP_AND_CARD_COLOR && keepsFeedCardColors();
+            if (!isDarkCard && !(color == Color.WHITE && changesLightFeedCards())) {
+                return color;
+            }
+            View view = getDrawableView(drawable);
+            if (view == null || !view.isAttachedToWindow()) {
+                unattachedCardBackgrounds.add(drawable);
+            } else if (!isDarkCard) {
+                return getLightFeedCardColor(view);
+            } else if (isFeedItem(view)) {
                 // Only exact colors are themed, and the lowest bit of green is not visible.
                 return color ^ 0x100;
             }
@@ -304,6 +343,19 @@ public class ThemePatch extends BaseThemePatch {
             Logger.printException(() -> "getFeedCardColor failure", ex);
         }
         return color;
+    }
+
+    /**
+     * Injection point.
+     * <p>
+     * Called before a Litho background drawable is drawn. Its color is chosen when its bounds change, but the next
+     * items of a list are prepared before they are added to the list, and only then it is known if a background
+     * is in a feed video card.
+     *
+     * @return If the color has to be chosen again before the background is drawn.
+     */
+    public static boolean onBackgroundDraw(Drawable drawable) {
+        return !unattachedCardBackgrounds.isEmpty() && unattachedCardBackgrounds.remove(drawable);
     }
 
     /**
@@ -319,6 +371,9 @@ public class ThemePatch extends BaseThemePatch {
                     && keepsFeedCardColor(RenderNextElementsPatch.getBackgroundView(unit))) {
                 return color ^ 0x100;
             }
+            if (color == Color.WHITE) {
+                return getLightFeedCardColor(RenderNextElementsPatch.getBackgroundView(unit));
+            }
         } catch (Exception ex) {
             Logger.printException(() -> "getRenderNextFeedCardColor failure", ex);
         }
@@ -326,14 +381,62 @@ public class ThemePatch extends BaseThemePatch {
     }
 
     /**
-     * @return If the view that draws a color is in a feed video card, which keeps its color with a theme color.
+     * The feed cards of the light theme are white. YouTube shows them on a page with a gray that the server sends,
+     * but older app versions and other pages have the white of the theme, and there the cards have the gray.
+     *
+     * @param view The view that draws a white background.
+     * @return The color of the background, before it is themed.
      */
-    private static boolean keepsFeedCardColor(@Nullable View view) {
+    @ColorInt
+    private static int getLightFeedCardColor(@Nullable View view) {
+        if (!changesLightFeedCards() || !isFeedItem(view)) {
+            return Color.WHITE;
+        }
+        int pageColor = ThemeUtils.getThemeLightColor();
+        for (View current = view; current != null; current = ViewParents.parentOf(current)) {
+            if (current.getId() == PANE_FRAGMENT_CONTAINER_ID) {
+                if (current.getBackground() instanceof ColorDrawable page && Color.alpha(page.getColor()) == 0xFF) {
+                    pageColor = page.getColor();
+                }
+                break;
+            }
+        }
+        final int cardColor = ColorLuma.of(Color.WHITE) - ColorLuma.of(pageColor) <= LIGHT_CARD_LUMA_TOLERANCE
+                ? LIGHT_CARD_COLOR
+                : WHITE_CARD_COLOR;
+        if (Logger.isDebugEnabled()) {
+            String colors = String.format("Light feed card: #%06X, page: #%06X, theme: #%06X", cardColor & 0xFFFFFF,
+                    pageColor & 0xFFFFFF, ThemeUtils.getThemeLightColor() & 0xFFFFFF);
+            if (!colors.equals(loggedLightCardColors)) {
+                loggedLightCardColors = colors;
+                Logger.printDebug(() -> colors);
+            }
+        }
+        return cardColor;
+    }
+
+    /**
+     * @return If the feed video cards of the light theme have a color that stands out from the page.
+     */
+    private static boolean changesLightFeedCards() {
+        return !Utils.isDarkModeEnabled() && FeedCardLayoutPatch.usesCardLayout();
+    }
+
+    /**
+     * @return If the feed video cards keep their color with a theme color.
+     */
+    private static boolean keepsFeedCardColors() {
         return !ThemeColorPatch.isAppDefaultColor()
                 // A feed without cards has this color only in places that are themed,
                 // such as the header of the Shorts shelf.
-                && (!FeedCardLayoutPatch.isPatchIncluded() || FeedCardLayoutPatch.feedShowsCards())
-                && isFeedItem(view);
+                && (!FeedCardLayoutPatch.isPatchIncluded() || FeedCardLayoutPatch.feedShowsCards());
+    }
+
+    /**
+     * @return If the view that draws a color is in a feed video card, which keeps its color with a theme color.
+     */
+    private static boolean keepsFeedCardColor(@Nullable View view) {
+        return keepsFeedCardColors() && isFeedItem(view);
     }
 
     /**
@@ -375,6 +478,15 @@ public class ThemePatch extends BaseThemePatch {
                         } else if (!open && current == foreground) {
                             statusBarView.setForeground(null);
                         }
+                    }
+                    // With the light theme the app covers the status bar with a translucent white, which only
+                    // a white page hides.
+                    if (statusBarView.getBackground() instanceof ColorDrawable background
+                            && (background.getColor() | 0xFF000000) == Color.WHITE
+                            && background.getColor() != Color.WHITE
+                            && !Utils.isDarkModeEnabled() && !ThemeColorPatch.isAppDefaultColor()) {
+                        ((ColorDrawable) background.mutate()).setColor((background.getColor() & 0xFF000000)
+                                | (ThemeUtils.getThemeLightColor() & 0x00FFFFFF));
                     }
                     appDarkIcons[0] = setShortsStatusBarIcons(statusBarView, open, appDarkIcons[0], color);
                     return true;
@@ -532,16 +644,35 @@ public class ThemePatch extends BaseThemePatch {
      * A gradient that fades into a background of the app, such as the fade at the end of the collapsed text
      * of a description, then ends in the selected background color. Each color keeps its own alpha.
      * <p>
-     * Only the gradients made while the description panel is open are changed. Elsewhere, the same colors are
-     * the colors of things that keep their own color, such as the gradient over the blurred avatar at the bottom
-     * of the feed video cards, which fades into the color of the card.
+     * With the dark theme, only the gradients made while the description panel is open are changed. Elsewhere,
+     * the same colors are the colors of things that keep their own color, such as the gradient over the blurred
+     * avatar at the bottom of the feed video cards, which fades into the color of the card. With the light theme
+     * the cards are white as the background, and get the selected color as well, so the gradient has to match.
+     * A layout with cards gives them a color that stands out from the page instead, see {@link #onGradientDraw}.
      *
      * @return The colors, or a new array with the changed colors. The array of the app is not changed,
      *         because the app can use it elsewhere.
      */
     public static int[] getGradientColors(int[] colors) {
         try {
-            if (colors == null || ThemeColorPatch.isAppDefaultColor() || !EngagementPanel.isDescription()) {
+            if (colors == null) {
+                return null;
+            }
+            if (isLightCardFade(colors)) {
+                final boolean usesCardLayout = FeedCardLayoutPatch.usesCardLayout();
+                if (!usesCardLayout && ThemeColorPatch.isAppDefaultColor()) {
+                    return colors;
+                }
+                int[] cardColors = colors.clone();
+                if (usesCardLayout) {
+                    // The color of the card depends on the page, which is known when the gradient is drawn.
+                    themedCardGradientColors.put(cardColors, colors);
+                } else {
+                    setColor(cardColors, getValue(Color.WHITE));
+                }
+                return cardColors;
+            }
+            if (ThemeColorPatch.isAppDefaultColor() || !EngagementPanel.isDescription()) {
                 return colors;
             }
 
@@ -572,14 +703,40 @@ public class ThemePatch extends BaseThemePatch {
     }
 
     /**
+     * Changes all colors to one color. Each color keeps its own alpha.
+     */
+    private static void setColor(int[] colors, @ColorInt int color) {
+        for (int i = 0; i < colors.length; i++) {
+            colors[i] = (colors[i] & 0xFF000000) | (color & 0x00FFFFFF);
+        }
+    }
+
+    /**
+     * @return If the colors fade from the opaque white of the feed video cards of the light theme into a translucent
+     *         white, such as over the blurred avatar at the bottom of the cards. The last color is not pure white.
+     */
+    private static boolean isLightCardFade(int[] colors) {
+        if (colors.length < 2 || colors[0] != Color.WHITE || Utils.isDarkModeEnabled()) {
+            return false;
+        }
+        for (int color : colors) {
+            if (Math.min(Color.red(color), Math.min(Color.green(color), Color.blue(color))) < LIGHT_CARD_FADE_MIN_CHANNEL) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * The colors of {@link #getGradientColors(int[])} that have the themed color of the feed video cards,
-     * with the original colors of each. Gradients are created on any thread.
+     * or that fade from a feed video card of the light theme, with the original colors of each.
+     * Gradients are created on any thread.
      */
     private static final Map<int[], int[]> themedCardGradientColors =
             Collections.synchronizedMap(new WeakHashMap<>());
 
     /**
-     * Linear gradients of Elements components with the themed color of the feed video cards, with their colors,
+     * Linear gradients of Elements components with the colors of {@link #themedCardGradientColors},
      * see {@link #onGradientDraw}.
      */
     private static final Map<Object, int[]> themedCardGradients =
@@ -619,15 +776,12 @@ public class ThemePatch extends BaseThemePatch {
     public static void setGradientColors(Object gradient, float angle, @Nullable PointF startPoint,
                                          @Nullable PointF endPoint, int[] colors) {
         try {
-            // Gradients made elsewhere are not changed, see getGradientColors.
-            if (!EngagementPanel.isDescription()) {
-                return;
-            }
-            if (isBackgroundFade(colors)) {
-                backgroundFadeGradients.add(gradient);
-            }
             if (colors != null && themedCardGradientColors.containsKey(colors)) {
                 themedCardGradients.put(gradient, colors);
+            }
+            // Other gradients made elsewhere are not changed, see getGradientColors.
+            if (EngagementPanel.isDescription() && isBackgroundFade(colors)) {
+                backgroundFadeGradients.add(gradient);
             }
         } catch (Exception ex) {
             Logger.printException(() -> "setGradientColors failure", ex);
@@ -675,6 +829,35 @@ public class ThemePatch extends BaseThemePatch {
     }
 
     /**
+     * Changes the colors of a gradient over a feed video card to the color the card has.
+     *
+     * @param view           The view that draws the gradient.
+     * @param colors         The colors the gradient was made with.
+     * @param originalColors The colors of the app.
+     * @return If the colors changed.
+     */
+    private static boolean setCardGradientColors(View view, int[] colors, int[] originalColors) {
+        if (isLightCardFade(originalColors)) {
+            final int cardColor = getValue(getLightFeedCardColor(view));
+            if (cardColor == Color.WHITE || cardColor == WHITE_CARD_COLOR) {
+                return false;
+            }
+            setColor(colors, cardColor);
+            return true;
+        }
+
+        if (!keepsFeedCardColor(view)) {
+            return false;
+        }
+        for (int i = 0; i < colors.length; i++) {
+            if ((originalColors[i] | 0xFF000000) == DARK_CHIP_AND_CARD_COLOR) {
+                colors[i] = originalColors[i];
+            }
+        }
+        return true;
+    }
+
+    /**
      * Injection point.
      * <p>
      * Called before an image of an Elements component is drawn, with the linear gradient that is drawn over it.
@@ -688,9 +871,9 @@ public class ThemePatch extends BaseThemePatch {
      * Until the layers are used, from the next frame, and where the eraser cannot be used, the fade is drawn
      * with the colors of {@link #getGradientColors(int[])}.
      * <p>
-     * A gradient in a feed video card made while the description panel is open, such as the gradient over the
-     * blurred avatar at the bottom of the card, keeps the color of the card, which the card keeps as well, see
-     * {@link #getFeedCardColor}. Where the image is drawn is known only now, so the color of the card is put back
+     * A gradient in a feed video card made while the description panel is open or with the light theme, such as
+     * the gradient over the blurred avatar at the bottom of the card, gets the color of the card, see
+     * {@link #getFeedCardColor}. Where the image is drawn is known only now, so the color of the card is put
      * into the colors the gradient was made with, and the gradient is made again with them.
      *
      * @return If the colors of the gradient changed, and the gradient has to be made again before it is drawn.
@@ -702,18 +885,13 @@ public class ThemePatch extends BaseThemePatch {
 
         try {
             int[] colors = themedCardGradients.get(gradient);
-            if (colors != null && keepsFeedCardColor(getDrawableView(drawable))) {
+            View view = colors == null ? null : getGradientView(drawable);
+            if (view != null && view.isAttachedToWindow()) {
                 themedCardGradients.remove(gradient);
-                // It no longer fades into the background, and is not an eraser.
-                backgroundFadeGradients.remove(gradient);
-
                 int[] originalColors = themedCardGradientColors.remove(colors);
-                if (originalColors != null) {
-                    for (int i = 0; i < colors.length; i++) {
-                        if ((originalColors[i] | 0xFF000000) == DARK_CHIP_AND_CARD_COLOR) {
-                            colors[i] = originalColors[i];
-                        }
-                    }
+                if (originalColors != null && setCardGradientColors(view, colors, originalColors)) {
+                    // It no longer fades into the background, and is not an eraser.
+                    backgroundFadeGradients.remove(gradient);
                     return true;
                 }
             }
@@ -885,16 +1063,27 @@ public class ThemePatch extends BaseThemePatch {
     }
 
     /**
-     * @return If the closest list of the view is the feed. Items of lists nested in the feed,
-     *         such as chips, are not feed items.
+     * @return The view that draws a gradient drawable, for both Litho and RenderNext.
+     */
+    @Nullable
+    private static View getGradientView(Drawable drawable) {
+        return drawable.getCallback() instanceof RenderNextElementsPatch.ImagePaintUnitInterface unit
+                ? RenderNextElementsPatch.findDrawingView(unit)
+                : getDrawableView(drawable);
+    }
+
+    /**
+     * @return If the closest list of the view is the feed or the list with the related videos of the watch page.
+     *         Items of lists nested in them, such as chips, are not feed items.
      */
     private static boolean isFeedItem(@Nullable View view) {
         while (view != null) {
-            ViewParent parent = view.getParent();
+            View parent = ViewParents.parentOf(view);
             if (parent instanceof RecyclerView recyclerView) {
-                return recyclerView.getId() == FEED_ID;
+                final int id = recyclerView.getId();
+                return id == FEED_ID || id == WATCH_LIST_ID;
             }
-            view = parent instanceof View parentView ? parentView : null;
+            view = parent;
         }
         return false;
     }

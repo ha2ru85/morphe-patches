@@ -26,6 +26,8 @@ import androidx.annotation.ChecksSdkIntAtLeast;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
+import org.intellij.lang.annotations.Language;
+
 import java.nio.FloatBuffer;
 import java.util.Arrays;
 
@@ -37,6 +39,7 @@ import app.morphe.extension.shared.Logger;
  */
 public final class LiquidGlassEngine {
 
+    @Language("AGSL")
     private static final String LIQUID_GLASS_AGSL = """
             uniform shader content;
             uniform float2 nodeSize;
@@ -66,6 +69,7 @@ public final class LiquidGlassEngine {
             uniform float dimAmount;
             uniform float alphaMul;
             uniform float badgeMode;
+            uniform float contrastTint;
             uniform float3 touchData;
             uniform float lensMode;
 
@@ -230,6 +234,10 @@ public final class LiquidGlassEngine {
                 float adaptiveTint = tintAlpha;
                 if (hasBackdrop < 0.5) {
                     adaptiveTint = clamp(tintAlpha, 0.18, 0.54);
+                } else {
+                    // The text stays easy to read over the parts that are as bright or as dark as the text.
+                    float alike = mix(1.0 - float(localLuma), float(localLuma), isDark);
+                    adaptiveTint = max(tintAlpha, mix(tintAlpha, contrastTint, smoothstep(0.35, 0.90, alike)));
                 }
                 glassRgb = mix(glassRgb, half3(tintColor), half(adaptiveTint));
 
@@ -450,6 +458,10 @@ public final class LiquidGlassEngine {
         public int tintColor;
         public float tintAlpha;
         /**
+         * The tint over what is as bright as the text on the glass, or 0 if the tint is the same everywhere.
+         */
+        public float contrastTint;
+        /**
          * The radius of the blur, in pixels, or 0 if what is behind the glass is drawn blurred already.
          */
         public float frostPx;
@@ -488,17 +500,18 @@ public final class LiquidGlassEngine {
          * @param height The height of the glass.
          */
         public void setLook(Style style, float height, float density) {
-            final float refraction = LiquidGlassSettings.refractionPercent / 100f;
-            shiftPx = refraction <= 0 ? 0 : (style.minShift + style.shiftRange * refraction) * density;
+            final float refraction = LiquidGlassSettings.REFRACTION_PERCENT / 100f;
+            shiftPx = (style.minShift + style.shiftRange * refraction) * density;
             bandPx = Math.min(height * style.maxBand, (style.minBand + style.bandRange * refraction) * density);
-            dispPx = style.dispersion * LiquidGlassSettings.dispersionPercent / 100f * density;
-            frostPx = LiquidGlassSettings.blurDp * density;
-            glossScale = LiquidGlassSettings.glossPercent / 100f * style.gloss;
-            vibrance = LiquidGlassSettings.vibrancePercent / 100f;
+            dispPx = style.dispersion * LiquidGlassSettings.DISPERSION_PERCENT / 100f * density;
+            frostPx = 0;
+            glossScale = LiquidGlassSettings.GLOSS_PERCENT / 100f * style.gloss;
+            vibrance = LiquidGlassSettings.VIBRANCE_PERCENT / 100f;
             rimScale = 1;
             dockedBottom = false;
             badgeMode = false;
             lensMode = false;
+            contrastTint = 0;
             shadowAlpha = 0;
             shadowBlurPx = 0;
             shadowOffsetY = 0;
@@ -515,7 +528,7 @@ public final class LiquidGlassEngine {
         }
 
         /**
-         * @param out Set to the glass with the room around it that its shadow covers and its edges show.
+         * @param out Set to the glass with the surrounding room that its shadow covers and its edges show.
          */
         public void getArea(RectF shape, float density, Rect out) {
             final int margin = (int) Math.ceil(MARGIN_DP * density
@@ -542,13 +555,13 @@ public final class LiquidGlassEngine {
             "nodeSize", "origin", "size", "topBotRadii", "dockedBottom", "shift", "band", "disp", "gloss", "isDark",
             "tintAlpha", "tintColor", "rimScale", "saturation", "indRect", "indRadius", "indAlpha", "indZoom",
             "shadowAlpha", "shadowBlur", "shadowOffsetY", "density", "hasBackdrop", "stretchHint", "dimAmount",
-            "alphaMul", "badgeMode", "touchData", "lensMode"
+            "alphaMul", "badgeMode", "contrastTint", "touchData", "lensMode"
     };
     private static final int[] UNIFORM_SIZES = {
             2, 2, 2, 2, 1, 1, 1, 1, 1, 1,
             1, 3, 1, 1, 4, 1, 1, 1,
             1, 1, 1, 1, 1, 1, 1,
-            1, 1, 3, 1
+            1, 1, 1, 3, 1
     };
     private static final int UNIFORM_VALUES = Arrays.stream(UNIFORM_SIZES).sum();
 
@@ -667,7 +680,8 @@ public final class LiquidGlassEngine {
                     .put(params.stretchHint)
                     .put(params.dimAmount)
                     .put(clamp(params.alphaMul, 0, 1))
-                    .put(toFloat(params.badgeMode));
+                    .put(toFloat(params.badgeMode))
+                    .put(params.contrastTint);
             if (params.touchGlow > 0) {
                 buffer.put(params.touchX - area.left).put(params.touchY - area.top).put(clamp(params.touchGlow, 0, 1));
             } else {
@@ -771,7 +785,7 @@ public final class LiquidGlassEngine {
         final float height = Math.min(shape.height() * (badgeMode ? 0.34f : 0.42f), (badgeMode ? 7 : 26) * density);
         FINISH_BOUNDS.set(shape.left + insetX, top, shape.right - insetX, top + height);
         FINISH_PAINT.setStyle(Paint.Style.FILL);
-        setFadeDown(FINISH_PAINT, FINISH_BOUNDS.top, FINISH_BOUNDS.bottom,
+        setFadeDown(FINISH_BOUNDS.top, FINISH_BOUNDS.bottom,
                 (badgeMode ? 0.14f : isDark ? 0.11f : 0.24f) * glossScale * alpha);
         canvas.drawRoundRect(FINISH_BOUNDS, height / 2, height / 2, FINISH_PAINT);
 
@@ -800,14 +814,14 @@ public final class LiquidGlassEngine {
     }
 
     /**
-     * Makes a paint draw white that fades out from the top to the bottom, or upwards if the top is below the bottom.
+     * Makes the paint draw white that fades out from the top to the bottom, or upwards if the top is below the bottom.
      */
-    static void setFadeDown(Paint paint, float top, float bottom, float alpha) {
+    private static void setFadeDown(float top, float bottom, float alpha) {
         FINISH_MATRIX.setScale(1, bottom - top);
         FINISH_MATRIX.postTranslate(0, top);
         FADE_DOWN.setLocalMatrix(FINISH_MATRIX);
-        paint.setShader(FADE_DOWN);
-        paint.setAlpha(toAlpha(alpha));
+        FINISH_PAINT.setShader(FADE_DOWN);
+        FINISH_PAINT.setAlpha(toAlpha(alpha));
     }
 
     private static int toAlpha(float alpha) {

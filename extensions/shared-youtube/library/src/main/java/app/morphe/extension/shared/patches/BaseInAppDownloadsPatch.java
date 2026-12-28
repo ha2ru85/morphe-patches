@@ -11,6 +11,9 @@ package app.morphe.extension.shared.patches;
 
 import static app.morphe.extension.shared.patches.AppCheckPatch.IS_YOUTUBE_MUSIC;
 
+import android.media.MediaCodecList;
+import android.media.MediaFormat;
+
 import androidx.annotation.Nullable;
 
 import com.google.protobuf.ByteString;
@@ -21,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceType;
@@ -148,7 +152,8 @@ public class BaseInAppDownloadsPatch {
             ResourceType.STRING, "morphe_offline_video_quality_2160p");
 
     /**
-     * Height of the highest quality that every device is given, if it has the stream.
+     * Height of the highest quality that every device is given, if it has the stream and the device
+     * can decode it.
      */
     private static final int FULL_HD_HEIGHT = 1080;
 
@@ -161,9 +166,14 @@ public class BaseInAppDownloadsPatch {
 
     /**
      * Codecs of the stream a quality is forced to, in the order they are tried after the codec
-     * the app picked for the other qualities.
+     * the app picked for the other qualities. AV1 is last, as the fewest devices can decode it.
      */
-    private static final String[] FORCED_STREAM_CODECS = {"vp9", "vp09", "av01", "avc1"};
+    private static final String[] FORCED_STREAM_CODECS = {"vp9", "vp09", "avc1", "av01"};
+
+    /**
+     * Same as MediaFormat.MIMETYPE_VIDEO_AV1, which is only available with Android 10 and newer.
+     */
+    private static final String MIMETYPE_VIDEO_AV1 = "video/av01";
 
     protected static boolean isInAppDownloadMode() {
         return SharedYouTubeSettings.DOWNLOAD_MODE.get() == DownloadMode.IN_APP;
@@ -417,7 +427,7 @@ public class BaseInAppDownloadsPatch {
 
     /**
      * @param stream Video stream the app picked, or null.
-     * @return A stream of the quality if the app picked none, and higher qualities are forced,
+     * @return A stream of the quality if the app picked none, and the quality is forced,
      *         otherwise the stream the app picked.
      */
     @Nullable
@@ -452,11 +462,26 @@ public class BaseInAppDownloadsPatch {
                     + " are ruled out by the device or server checks. The app picked " + picked;
         });
 
-        if (!SharedYouTubeSettings.DOWNLOAD_FORCE_4K.get() || quality <= FULL_HD_HEIGHT || quality > maxHeight) {
+        final boolean isFullHd = quality == FULL_HD_HEIGHT;
+        final boolean isForced = isFullHd
+                ? SharedYouTubeSettings.DOWNLOAD_FORCE_1080P.get()
+                : quality > FULL_HD_HEIGHT && SharedYouTubeSettings.DOWNLOAD_FORCE_4K.get();
+        if (!isForced || quality > maxHeight) {
             return stream;
         }
 
-        FormatStreamInterface forcedStream = preferredStream(qualityStreams, stream);
+        if (isFullHd) {
+            // The app checks the decoder of only one codec, such as an AV1 decoder that stops at 720p,
+            // while the device can decode 1080p with another codec.
+            qualityStreams.removeIf(formatStream -> !canDecode(formatStream));
+            if (qualityStreams.isEmpty()) {
+                Logger.printDebug(() -> "The device cannot decode any " + quality + "p stream");
+                return stream;
+            }
+        }
+
+        // The codec the app picked is the one that is ruled out for 1080p.
+        FormatStreamInterface forcedStream = preferredStream(qualityStreams, isFullHd ? null : stream);
         Logger.printDebug(() -> "Forcing " + quality + "p stream: " + describe(forcedStream));
         return forcedStream;
     }
@@ -510,7 +535,7 @@ public class BaseInAppDownloadsPatch {
     }
 
     /**
-     * @param pickedStream Stream the app picked, whose codec is tried first.
+     * @param pickedStream Stream the app picked, whose codec is tried first, or null.
      * @return The stream with the codec the app picked, or else the first codec of
      *         {@link #FORCED_STREAM_CODECS}. Streams that are not HDR come first.
      */
@@ -535,6 +560,28 @@ public class BaseInAppDownloadsPatch {
             }
         }
         return streams.get(0);
+    }
+
+    /**
+     * @return If the stream is not HDR, and a decoder of the device supports its codec and size.
+     */
+    private static boolean canDecode(FormatStreamInterface stream) {
+        String codec = codecOf(stream);
+        String mimeType;
+        if (isHdrCodec(codec)) {
+            return false;
+        } else if (codec.startsWith("vp9") || codec.startsWith("vp09")) {
+            mimeType = MediaFormat.MIMETYPE_VIDEO_VP9;
+        } else if (codec.startsWith("avc1")) {
+            mimeType = MediaFormat.MIMETYPE_VIDEO_AVC;
+        } else if (codec.startsWith("av01")) {
+            mimeType = MIMETYPE_VIDEO_AV1;
+        } else {
+            return false;
+        }
+        return new MediaCodecList(MediaCodecList.REGULAR_CODECS).findDecoderForFormat(
+                MediaFormat.createVideoFormat(mimeType, stream.patch_getWidth(), stream.patch_getHeight())
+        ) != null;
     }
 
     private static String describe(FormatStreamInterface stream) {
@@ -648,6 +695,12 @@ public class BaseInAppDownloadsPatch {
     @Nullable
     public static byte[] replaceDeclinedOfflinePlayerResponse(@Nullable Object playerResponse,
                                                                boolean saveStoryboards) {
+        return replaceDeclinedOfflinePlayerResponse(playerResponse, saveStoryboards, null);
+    }
+
+    @Nullable
+    protected static byte[] replaceDeclinedOfflinePlayerResponse(@Nullable Object playerResponse,
+            boolean saveStoryboards, @Nullable BiConsumer<String, OfflineCaptionTracklist.Builder> addCaptions) {
         try {
             if (!isInAppDownloadMode()
                     || !(playerResponse instanceof MessageLite message)) {
@@ -704,9 +757,23 @@ public class BaseInAppDownloadsPatch {
             if (details.getLengthSeconds() <= 0 && replacementLength > 0) {
                 details = details.toBuilder().setLengthSeconds(replacementLength).build();
             }
+            // YouTube also declines with only the video id, but does not fill in the title and channel,
+            // and the minimal miniplayer then has no text while the saved video plays.
+            if (!IS_YOUTUBE_MUSIC && details.getTitle().isEmpty()) {
+                VideoDetails titleDetails = detailsWithTitle(videoId, builder.getVideoDetails(), streams.client());
+                VideoDetails.Builder detailsBuilder = details.toBuilder()
+                        .setTitle(titleDetails.getTitle());
+                if (details.getOwnerChannelName().isEmpty()) {
+                    detailsBuilder.setOwnerChannelName(titleDetails.getOwnerChannelName());
+                }
+                if (details.getChannelId().isEmpty()) {
+                    detailsBuilder.setChannelId(titleDetails.getChannelId());
+                }
+                details = detailsBuilder.build();
+            }
             builder.setVideoDetails(details);
             if (builder.hasCaptions()) {
-                builder.setCaptions(srv3Captions(builder.getCaptions()));
+                builder.setCaptions(srv3Captions(builder.getCaptions(), videoId, addCaptions));
             }
 
             // Without storyboards the saved video has no seekbar thumbnails, so they are taken from another client.
@@ -823,6 +890,26 @@ public class BaseInAppDownloadsPatch {
             OfflinePlayerResponse response = OfflinePlayerResponse.parseFrom(playerResponse);
             return response.hasStoryboards() ? response.getStoryboards() : null;
         });
+    }
+
+    /**
+     * The TV clients answer without the title and channel of the video,
+     * so they are then taken from another download client. Blocks the calling thread.
+     *
+     * @param details       Video details of the response the streams are of.
+     * @param streamsClient Client of {@link #fetchDownloadStreams(String)}.
+     * @return The video details, without a title if no download client answers with one.
+     */
+    static VideoDetails detailsWithTitle(String videoId, VideoDetails details, ClientType streamsClient) {
+        if (!details.getTitle().isEmpty()) {
+            return details;
+        }
+
+        VideoDetails otherDetails = fetchFromNextClients(videoId, streamsClient, "video details", playerResponse -> {
+            VideoDetails clientDetails = OfflinePlayerResponse.parseFrom(playerResponse).getVideoDetails();
+            return clientDetails.getTitle().isEmpty() ? null : clientDetails;
+        });
+        return otherDetails == null ? details : otherDetails;
     }
 
     /**
@@ -1067,13 +1154,15 @@ public class BaseInAppDownloadsPatch {
         return builder.build();
     }
 
-    protected static OfflineCaptions srv3Captions(OfflineCaptions captions) {
+    private static OfflineCaptions srv3Captions(OfflineCaptions captions, String videoId,
+            @Nullable BiConsumer<String, OfflineCaptionTracklist.Builder> addCaptions) {
         OfflineCaptionTracklist.Builder tracklist = captions.getPlayerCaptionsTracklistRenderer().toBuilder();
         for (int i = 0, count = tracklist.getCaptionTracksCount(); i < count; i++) {
             OfflineCaptionTrack track = tracklist.getCaptionTracks(i);
             String baseUrl = track.getBaseUrl().replaceAll("&fmt=[^&]*", "") + CAPTION_URL_FORMAT;
             tracklist.setCaptionTracks(i, track.toBuilder().setBaseUrl(baseUrl));
         }
+        if (addCaptions != null) addCaptions.accept(videoId, tracklist);
         return captions.toBuilder().setPlayerCaptionsTracklistRenderer(tracklist).build();
     }
 }

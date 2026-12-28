@@ -195,7 +195,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Momenteel aangemeld bij \'Android VR\'</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Om deze functie te gebruiken, wijzig \'Standaard client\' naar \'Android VR\'</string>
-  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_microg_remote_auth_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Bediend door MicroG
 
 Om de oude aanmeldingsmethode te gebruiken, schakel 'Aanmelden bij Google-apps' uit"</string>
@@ -205,7 +205,7 @@ Om de oude aanmeldingsmethode te gebruiken, schakel 'Aanmelden bij Google-apps' 
 Klik hieronder op doorgaan om aan te melden"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Afmelden</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Instructies</string>
-  <!-- "Open website" must use the same translation as gms_core_dialog_open_website_text -->
+  <!-- "Open website" must use the same translation as microg_dialog_open_website_text -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Activatienummer: %s
 
 1. Tik 'Open website' hieronder om de 'Apparaat verbinden'-website te openen
@@ -258,9 +258,12 @@ Druk hieronder op doorgaan om aan te melden"</string>
   <string name="morphe_hide_notification_media_prev_next_summary">Verbergt de knoppen Vorige en Volgende in mediameldingen, op het vergrendelscherm en in de hoofdtelefoonbediening</string>
   <string name="morphe_disable_notification_media_seekbar_title">Schuifregelaar uitschakelen</string>
   <string name="morphe_disable_notification_media_seekbar_summary">Voorkomt dat de schuifregelaar op het vergrendelscherm en in het meldingspaneel wordt versleept</string>
-  <string name="morphe_seek_notification_media_prev_next_title">Zoeken met knoppen Vorige &amp; Volgende</string>
-  <string name="morphe_seek_notification_media_prev_next_ai_hint">Zorg dat de knoppen in de meldingen en op het vergrendelscherm vooruit en terug spoelen in plaats van van track te wisselen</string>
-  <string name="morphe_seek_notification_media_prev_next_summary">Bedieningselementen voor mediemeldingen, vergrendelscherm en koptelefoon wijzigen om te zoeken in plaats van video\'s te veranderen</string>
+  <string name="morphe_notification_media_prev_next_title">Vorige- en volgende-knoppen</string>
+  <string name="morphe_notification_media_prev_next_ai_hint">Laat de knoppen in de meldings- en vergrendelingsschermbediening vooruit en achteruit springen in plaats van van nummer te wisselen</string>
+  <string name="morphe_notification_media_prev_next_summary">Voor de mediameldingen, het vergrendelingsscherm en de bediening van koptelefoons</string>
+  <string name="morphe_notification_media_prev_next_entry_change_video">Video\'s wijzigen</string>
+  <string name="morphe_notification_media_prev_next_entry_seek">Terugspoelen en vooruitspoelen</string>
+  <string name="morphe_notification_media_prev_next_entry_hide">Verbergen</string>
   <string name="morphe_seek_notification_media_rewind_length_title">Spoellengte achteruit</string>
   <string name="morphe_seek_notification_media_rewind_length_summary">Seconden om terug te spoelen met de vorige knop</string>
   <string name="morphe_seek_notification_media_fast_forward_length_title">Spoellengte vooruit</string>
@@ -373,8 +376,8 @@ Er worden echter ook bepaalde gebruikersgegevens, zoals uw IP-adres, geregistree
   <!-- misc.spoof.microGStreamSpoofingPatch -->
   <string name="morphe_microg_stream_spoofing_title">Morphe MicroG-streamspoofing</string>
   <string name="morphe_microg_stream_spoofing_entry_1">Uitgeschakeld</string>
-  <string name="morphe_microg_stream_spoofing_entry_2">Gebruik Morphe MicroG lokale spoofing (aanbevolen)</string>
-  <string name="morphe_microg_stream_spoofing_entry_3">Gebruik Morphe MicroG API-spoofing</string>
+  <string name="morphe_microg_stream_spoofing_entry_2">Morphe MicroG lokale spoofing (aanbevolen)</string>
+  <string name="morphe_microg_stream_spoofing_entry_3">Morphe MicroG API-spoofing</string>
   <string name="morphe_microg_stream_spoofing_unsupported_toast">Werk MicroG bij. De geïnstalleerde versie ondersteunt geen streamspoofing</string>
   <string name="morphe_microg_stream_spoofing_dialog_title">Morphe MicroG-streamspoofing werkt niet</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
@@ -502,6 +505,10 @@ De ID van de video die je bekijkt wordt naar de Return YouTube Dislike API gestu
   <string name="morphe_glass_category_title">Glas</string>
   <string name="morphe_cancel">Annuleren</string>
   <string name="morphe_comments_screen_summary">Kies welke componenten er in het reactiegedeelte verschijnen</string>
+  <string name="morphe_comment_translate_title">Opmerkingen vertalen</string>
+  <string name="morphe_comment_translate_summary">Vertaalt opmerkingen zodra ze op het scherm verschijnen</string>
+  <string name="morphe_comment_translate_style_title">Vertaalstijl</string>
+  <string name="morphe_comment_translate_style_original_and_translated">Origineel (vertaald)</string>
   <string name="morphe_copy_code">Code kopiëren</string>
   <string name="morphe_corner_radius_title">Hoekstraal</string>
   <string name="morphe_do_not_show_again">Niet meer tonen</string>
@@ -542,7 +549,9 @@ De ID van de video die je bekijkt wordt naar de Return YouTube Dislike API gestu
   <string name="morphe_private_user_id_title">Je persoonlijke gebruikers-ID</string>
   <string name="morphe_rename">Hernoemen</string>
   <string name="morphe_show_settings_button_title">Toon Instellingen-knop</string>
-  <string name="morphe_show_settings_button_type_title">Actie instellingen-knop</string>
+  <string name="morphe_settings_button_entry_off">Uit</string>
+  <string name="morphe_settings_button_entry_morphe">Tik om Morphe-instellingen te openen, lang indrukken opent app-instellingen</string>
+  <string name="morphe_settings_button_entry_app">Tik om app-instellingen te openen, lang indrukken opent Morphe-instellingen</string>
   <string name="morphe_show_video_effect_menu_title">Menu voor video-effect tonen</string>
   <string name="morphe_submit">Indienen</string>
   <string name="morphe_time_adjustment_step_title">Stap voor tijdaanpassing</string>

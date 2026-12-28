@@ -142,6 +142,8 @@ Second \"item\" text"</string>
   <!-- 'Download' should be translated using the same localized wording YouTube displays for the menu. -->
   <string name="morphe_external_downloader_menu_title">Použiť externý sťahovač pre menu Sťahovanie</string>
   <string name="morphe_external_downloader_menu_summary">Možnosť stiahnuť v menu otvorí váš externý sťahovač</string>
+  <string name="morphe_download_force_1080p_title">Vynútiť sťahovanie v 1080p</string>
+  <string name="morphe_download_force_1080p_summary">Ukladá sťahovania v 1080p aj vtedy, keď YouTube Music vyberie nižšiu kvalitu, ak ich toto zariadenie dokáže dekódovať</string>
   <string name="morphe_download_force_4k_summary">Ukladá sťahovania vo 1440p a 4K aj v prípade, že YouTube Music rozhodne, že toto zariadenie ich nedokáže prehrať</string>
   <string name="morphe_music_sync_in_app_downloads_title">Zobraziť stiahnuté skladby</string>
   <string name="morphe_music_sync_in_app_downloads_summary">Menu skladieb zobrazuje Stiahnuté pre stiahnuté skladby a Stiahnuť slúži na odstránenie stiahnutej skladby</string>
@@ -217,8 +219,6 @@ Priečinok na export: %s"</string>
   <string name="morphe_music_crossfade_screen_title">Prechádzanie skladieb</string>
   <string name="morphe_music_crossfade_screen_summary">Plynulo prelínajte skladby</string>
   <string name="morphe_music_crossfade_enabled_title">Povoliť prechádzanie skladieb</string>
-  <!--- "TV Simply" and "visionOS" must be kept untranslated -->
-  <string name="morphe_music_crossfade_enabled_summary_unavailable">Ak chcete použiť crossfade, zmeňte v časti \"Spoof video streams\" \"Default client\" na \"TV Simply\" alebo \"visionOS\"</string>
   <string name="morphe_music_crossfade_curve_title">Priebeh prechodu</string>
   <string name="morphe_music_crossfade_curve_entry_equal_power">Rovnaká úroveň</string>
   <string name="morphe_music_crossfade_curve_entry_ease_out_cubic">Jemné oneskorenie</string>
@@ -233,18 +233,14 @@ Priečinok na export: %s"</string>
   <string name="morphe_crossfade_duration_750ms">750 milisekúnd</string>
   <string name="morphe_crossfade_duration_11000ms">11 sekúnd</string>
   <string name="morphe_crossfade_duration_12000ms">12 sekúnd</string>
+  <string name="morphe_music_crossfade_when_title">Kedy prelínať</string>
   <string name="morphe_music_crossfade_on_skip_title">Prechod pri manuálnom preskočení</string>
-  <string name="morphe_music_crossfade_on_skip_summary">Aplikuje efekt prechodu medzi skladbami, keď manuálne preskočíte na ďalšiu skladbu</string>
   <string name="morphe_music_crossfade_on_auto_advance_title">Prechod pri automatickom postupe</string>
-  <string name="morphe_music_crossfade_on_auto_advance_summary">Aplikuje efekt prechodu medzi skladbami, keď sa skladba prirodzene skončí</string>
   <string name="morphe_music_crossfade_session_control_title">Ovládanie relácie</string>
   <string name="morphe_music_crossfade_session_control_summary">Dlhým stlačením tlačidla náhodného výberu pozastavíte alebo obnovíte prechod medzi skladbami</string>
   <string name="morphe_music_crossfade_paused_toast">Prechádzanie skladieb pozastavené v tejto relácii</string>
   <string name="morphe_music_crossfade_resumed_toast">Prechádzanie skladieb obnovené</string>
   <string name="morphe_music_crossfade_video_mode_disabled_toast">Režim videa nie je dostupný, keď je zapnuté prechádzanie skladieb</string>
-  <!--- "TV Simply" and "visionOS" must be kept untranslated -->
-  <string name="morphe_music_crossfade_visionos_toast">Crossfade nefunguje s \'visionOS\'. Zmeňte v možnosti \'Spoof video streams\' \'Default client\' na \'TV Simply\'</string>
-  <string name="morphe_music_crossfade_spoof_client_toast">Crossfade nefunguje s týmto spoof klientom streamu</string>
   <string name="morphe_music_crossfade_cast_unstable_toast">Crossfade je vypnutý počas castovania</string>
   <string name="morphe_music_crossfade_about_how_title">Ako to funguje</string>
   <string name="morphe_music_crossfade_about_how_summary">"Plavné prelialovanie prekrýva koniec jednej skladby s začiatkom ďalšej pomocou vami zvolenej dĺžky a krivky
@@ -275,6 +271,17 @@ Pozastavenie crossfade kvôli sledovaniu hudobného videa môže spôsobiť, že
   <!-- interaction.casting.castingPatch -->
   <string name="morphe_music_casting_title">Prenos</string>
   <string name="morphe_music_casting_summary">Tlačidlo Cast umožňuje aj vysielanie bez reklám na zariadenia Cast a streamovanie do Sonos a ďalších UPnP reproduktorov vo vašej Wi-Fi sieti</string>
+  <string name="morphe_music_casting_upnp_track_change_title">Zmena skladby na reproduktoroch UPnP</string>
+  <string name="morphe_music_casting_cast_track_change_title">Zmena skladby na zariadeniach Cast bez reklám</string>
+  <string name="morphe_music_casting_track_change_entry_queue">Predbežne načítať ďalšiu skladbu</string>
+  <string name="morphe_music_casting_track_change_entry_load">Načítať ďalšiu skladbu po predchádzajúcej skladbe</string>
+  <string name="morphe_music_casting_upnp_track_change_entry_continuous">Znovu načítať rovnaký stream pre každú skladbu</string>
+  <string name="morphe_music_casting_cast_track_change_entry_continuous">Prehrávať jeden stream a zobraziť iba prvú skladbu</string>
+  <string name="morphe_music_casting_track_start_correction_title">Rozdeliť medzi skladbami počas castovania</string>
+  <string name="morphe_music_casting_track_start_correction_entry_0">Automaticky</string>
+  <string name="morphe_music_casting_track_start_correction_entry_250">o 0,25 sekundy skôr</string>
+  <string name="morphe_music_casting_track_start_correction_entry_500">o 0,5 sekundy skôr</string>
+  <string name="morphe_music_casting_track_start_correction_entry_1000">o 1 sekundu skôr</string>
   <string name="morphe_music_casting_sheet_title">Pripojiť sa k zariadeniu</string>
   <string name="morphe_music_casting_searching">Hľadanie reproduktorov vo vašej Wi-Fi sieti…</string>
   <string name="morphe_music_casting_choose_speaker">Vyberte reproduktor vo vašej Wi-Fi sieti</string>
@@ -358,6 +365,12 @@ Pozastavenie crossfade kvôli sledovaniu hudobného videa môže spôsobiť, že
   <string name="morphe_music_playlist_track_tap_action_entry_add_to_queue">Pridať vybranú skladbu do frontu</string>
   <!-- 'Added to queue' should be translated using the same localized wording YouTube Music displays for the toast. -->
   <string name="morphe_music_playlist_track_tap_added_to_queue">Pridané do frontu</string>
+  <!-- layout.uploaddate.showUploadDatePatch -->
+  <string name="morphe_music_show_upload_date_title">Zobraziť dátum nahratia</string>
+  <string name="morphe_music_upload_date_summary">Zobrazuje sa pod interpretom, v prehrávači a v ponuke skladby</string>
+  <string name="morphe_music_upload_date_entry_off">Vypnuté</string>
+  <string name="morphe_music_upload_date_entry_relative">Pred koľkým časom</string>
+  <string name="morphe_music_upload_date_entry_exact">Presný dátum</string>
   <!-- layout.playlisttags.playlistTagsPatch -->
   <string name="morphe_music_playlist_tags_screen_title">Značky zoznamov</string>
   <string name="morphe_music_playlist_tags_screen_summary">Označujte zoznamy a filtrujte Knihovňu podľa značiek</string>
@@ -458,17 +471,18 @@ Pozastavenie crossfade kvôli sledovaniu hudobného videa môže spôsobiť, že
   <string name="morphe_music_light_theme_title">Svetlý motív</string>
   <string name="morphe_music_theme_colors_summary">Svetlý motív, farby pozadia, textu a akcentové farby aplikácie</string>
   <!-- layout.miniplayer.changeMiniplayerColorPatch -->
-  <string name="morphe_music_change_miniplayer_color_title">Zmeniť farbu</string>
-  <string name="morphe_music_change_miniplayer_color_summary">Farba miniprehrávača zodpovedá farbe prehrávača na celú obrazovku</string>
+  <string name="morphe_music_miniplayer_color_entry_default">Predvolený</string>
+  <string name="morphe_music_miniplayer_color_entry_match_player">Zhodovať s prehrávačom na celú obrazovku</string>
   <string name="morphe_music_custom_miniplayer_color_title">Vlastná farba</string>
-  <string name="morphe_music_custom_miniplayer_color_summary">Používa vlastnú farbu namiesto farieb obalu albumu</string>
   <string name="morphe_music_custom_miniplayer_color_value_title">Farba miniprehrávača</string>
-  <string name="morphe_music_custom_miniplayer_color_value_summary">Farba pozadia miniprehrávača</string>
   <string name="morphe_music_change_navigation_bar_color_title">Zmeniť farbu navigačnej lišty</string>
   <string name="morphe_music_change_navigation_bar_color_summary">Prispôsobí farbu navigačnej lišty celoobrazovkovému prehrávaču</string>
   <!-- layout.miniplayer.miniplayerNextPreviousButtonsPatch -->
   <string name="morphe_music_miniplayer_next_button_title">Zobraziť tlačidlo Nasledujúca</string>
   <string name="morphe_music_miniplayer_previous_button_title">Zobraziť tlačidlo Predchádzajúca</string>
+  <!-- layout.miniplayer.miniplayerTopProgressBarPatch -->
+  <string name="morphe_music_miniplayer_top_progress_bar_title">Zobraziť panel priebehu hore</string>
+  <string name="morphe_music_miniplayer_top_progress_bar_summary">Zobrazuje panel priebehu miniprehrávača, keď je miniprehrávač v hornej časti obrazovky, napríklad keď je otvorený text piesne alebo zoznam čakajúcich skladieb</string>
   <!-- layout.miniplayer.enableForcedMiniplayerPatch -->
   <string name="morphe_music_enable_forced_miniplayer_title">Povoliť vynútenie miniprehrávača</string>
   <string name="morphe_music_enable_forced_miniplayer_summary">Zabráni automatickému rozbaleniu prehrávača na celú obrazovku, keď sa začne nová skladba</string>
@@ -476,6 +490,10 @@ Pozastavenie crossfade kvôli sledovaniu hudobného videa môže spôsobiť, že
   <string name="morphe_music_enable_swipe_to_dismiss_miniplayer_title">Povoliť zatvorenie potiahnutím</string>
   <string name="morphe_music_enable_swipe_to_dismiss_miniplayer_summary">Umožňuje zatvoriť miniprehrávač potiahnutím nadol</string>
   <!-- layout.buttons.navigation.navigationBarPatch -->
+  <!-- 'Home' should be translated using the same localized wording YouTube Music displays for the tab. -->
+  <string name="morphe_music_back_opens_home_title">Tlačidlo Späť otvorí Domov pred zatvorením aplikácie</string>
+  <string name="morphe_music_back_opens_home_summary">Návrat z inej karty otvorí kartu Domov. Na karte Domov sa aplikácia zatvorí po dvojitom stlačení tlačidla Späť</string>
+  <string name="morphe_music_back_opens_home_toast">Stlačte znova Späť a zatvorte aplikáciu</string>
   <!-- 'Home' should be translated using the same localized wording YouTube Music displays for the tab. -->
   <string name="morphe_music_hide_navigation_bar_home_button_title">Skryť tlačidlo Domov</string>
   <!-- 'Samples' should be translated using the same localized wording YouTube Music displays for the tab. -->
@@ -491,9 +509,11 @@ Pozastavenie crossfade kvôli sledovaniu hudobného videa môže spôsobiť, že
   <string name="morphe_music_restore_navigation_bar_samples_tab_title">Obnoviť kartu Vzorky</string>
   <string name="morphe_music_restore_navigation_bar_samples_tab_summary">Vracia kartu Vzorky, ktorú YouTube Music odstránil medzi kartami Domov a Vyhľadávanie</string>
   <string name="morphe_music_restore_navigation_bar_samples_tab_ai_hint">Vracia kartu s krátkymi hudobnými klipmi do spodného panela</string>
+  <!-- 'Subscriptions' should be translated using the same localized wording YouTube displays for the tab. -->
+  <string name="morphe_music_show_navigation_bar_subscriptions_button_title">Zobraziť tlačidlo Odbery</string>
+  <string name="morphe_music_show_navigation_bar_subscriptions_button_summary">Otvorí stránku s novými videami, albumami a singlami interpretov a kanálov, ktoré odoberáte, od najnovších</string>
   <!-- 'Downloads' should be translated using the same localized wording YouTube Music displays for the tab. -->
   <string name="morphe_music_show_navigation_bar_downloads_button_title">Zobraziť tlačidlo Stiahnuté</string>
-  <string name="morphe_music_show_navigation_bar_settings_button_type_summary">Keď je táto možnosť zapnutá, klepnutie otvorí nastavenia Morphe a dlhý stlačený tlak otvorí nastavenia YouTube Music; pre prepnutie vypnite</string>
   <string name="morphe_music_navigation_bar_glass_summary">Zobrazuje navigačný panel ako plávajúcu, zaoblenú, polopriehľadnú kapsulu</string>
   <string name="morphe_music_navigation_bar_glass_size_title">Veľkosť a štýl skleného navigačného panela</string>
   <string name="morphe_music_navigation_bar_glass_size_summary">Upravte výšku, šírku, rozostup tlačidiel, nepriehľadnosť a jas okrajov skleného navigačného panela s náhľadom. Tlačidlá, ktoré sa nezmestia do šírky obrazovky, sa skryjú</string>
@@ -614,13 +634,15 @@ Pozastavenie crossfade kvôli sledovaniu hudobného videa môže spôsobiť, že
 Na zabezpečenie synchronizácie scrobblingu počas prehrievania na pozadí sa uistite, že používanie aplikácie YouTube Music v batérii je nastavené na \"Nekontrolované\""</string>
   <!-- interaction.discordrpc.discordRpcPatch -->
   <string name="morphe_discord_rpc_enabled_ai_hint">Zobrazuje skladbu, ktorú počúvate, vo stave vášho používateľského profilu na Discorde</string>
-  <string name="morphe_discord_rpc_about_summary">"Discord Rich Presence zobrazuje prehrávanú skladbu vo vašom profile na Discorde
+  <string name="morphe_discord_rpc_about_summary">"Discord Rich Presence zobrazuje prehrávanú skladbu na vašom profile Discord
 
-Ak je aplikácia Discord nainštalovaná v tomto zariadení, zobrazí skladbu na účte, do ktorého je prihlásená. V opačnom prípade sa prihláste svojim účtom na Discorde
+Ak je aplikácia Discord nainštalovaná v tomto zariadení, zobrazuje skladbu na účte, do ktorého je prihlásená. V opačnom prípade sa prihláste do svojho účtu Discord
 
-Ak sa skladba nezobrazuje, zapnite možnosť \"Zdieľať svoje detekované aktivity s ostatnými\" v nastaveniach súkromia aktivít na Discorde
+Obal súboru zo zariadenia sa zobrazí iba vtedy, ak sa prihlásite do svojho účtu Discord
 
-Aby funkcia fungovala aj počas prehrávania na pozadí, nastavte používanie batérie pre YouTube Music na \"Neobmedzené\""</string>
+Ak sa skladba nezobrazuje, zapnite možnosť \"Zdieľať zistené aktivity s ostatnými\" v nastaveniach ochrany osobných údajov aktivity v aplikácii Discord
+
+Ak chcete zachovať jej funkčnosť pri prehrávaní na pozadí, nastavte využitie batérie aplikácie YouTube Music na \"Neobmedzené\""</string>
   <string name="morphe_discord_rpc_activity_name_entry_author">Umelec</string>
   <string name="morphe_discord_rpc_activity_name_entry_title">Názov piesne</string>
   <string name="morphe_discord_rpc_button_label_summary">Text tlačidla, ktoré otvorí skladbu</string>
@@ -628,6 +650,10 @@ Aby funkcia fungovala aj počas prehrávania na pozadí, nastavte používanie b
   <string name="morphe_discord_rpc_hide_when_paused_summary">Odstrániť skladbu z vášho profilu počas pozastavenia prehrávania</string>
   <string name="morphe_music_discord_rpc_metadata_cleanup_title">Vyčistiť metadata</string>
   <string name="morphe_music_discord_rpc_metadata_cleanup_summary">Odstráňte zbytočnosti ako \"Official Video\", \"Remastered\" a \"- Topic\"</string>
+  <string name="morphe_discord_rpc_animated_artwork_title">Zobraziť animovaný obal</string>
+  <string name="morphe_discord_rpc_animated_artwork_summary">"Zobraziť animovaný obal skladby, ak je zapnutá možnosť Animovaný obal, alebo krátky animovaný náhľad, ak sa prehráva video
+
+Vyžaduje prihlásenie do účtu Discord"</string>
   <string name="morphe_discord_rpc_show_album_title">Zobraziť názov albumu</string>
   <string name="morphe_discord_rpc_show_album_summary">Zobraziť názov albumu spolu s obalom</string>
   <string name="morphe_discord_rpc_show_buttons_summary">Zobraziť tlačidlo, ktoré otvorí skladbu v YouTube Music</string>
@@ -677,6 +703,14 @@ Aby funkcia fungovala aj počas prehrávania na pozadí, nastavte používanie b
   <string name="morphe_music_soundproof_about_summary">"Údaje o umelcoch pochádzajú zo SoundProof-Dumps (github.com/NuclearBlox/SoundProof-Dumps) a sťahujú sa raz denne. Preskočenie neodosiela nič o tom, čo prehrávate. Otvorenie tabuľky SoundProof odošle aktuálne meno umelca na server SoundProof, aby sa zobrazili čerstvé hlasy a bolo možné hlasovať. Server rozlišuje hlasujúcich podľa IP adresy, takže váš hlas sa na inej sieti môže zobraziť inak.
 
 Databáza je licencovaná podľa ODC Open Database License (ODbL). Zápisy zo Soul Over AI od xoundbyte sú licencované podľa CC BY 4.0. Nie je pridružená k SoundProof ani Soul Over AI a nimi nie je podporovaná."</string>
+  <!-- layout.subscriptions.subscriptionsFeedPatch -->
+  <string name="morphe_music_subscriptions_empty">Nové videá, albumy a singly interpretov a kanálov, ktoré odoberáte, sa zobrazia tu</string>
+  <string name="morphe_music_subscriptions_loading">Načítavajú sa ostatné vaše odbery</string>
+  <!-- Filters at the top of the page: everything, only the releases, and only the videos (which has its own string). -->
+  <string name="morphe_music_subscriptions_filter_all">Všetko</string>
+  <string name="morphe_music_subscriptions_filter_releases">Albumy a singly</string>
+  <!-- 'Go to artist' should be translated using the same localized wording YouTube Music displays for the menu item. -->
+  <string name="morphe_music_subscriptions_go_to_artist">Prejsť na interpreta</string>
   <!-- layout.animatedartwork.animatedArtworkPatch -->
   <string name="morphe_music_animated_artwork_screen_title">Animované albumové grafiky</string>
   <string name="morphe_music_animated_artwork_screen_summary">Zobrazovať animovaný obeydný obraz Spotify, Apple Music a Yandex Music v prehrávači</string>
@@ -1023,10 +1057,14 @@ Vyžadované cookies: SID, HSID, SSID, SAPISID, __Secure-3PAPISID, __Secure-1PAP
   <string name="morphe_music_lyrics_word_anim_character_desc">Podsvetí každé slovo alebo jednotku naraz v momente začiatka jeho časovej značky</string>
   <string name="morphe_music_lyrics_word_anim_karaoke">Karaoke</string>
   <string name="morphe_music_lyrics_word_anim_karaoke_desc">Zvýrazní len aktívne slovo a predchádzajúce slová znova stmaví</string>
-  <string name="morphe_music_lyrics_spring_scroll_title">Používať pružné posúvanie</string>
-  <string name="morphe_music_lyrics_spring_scroll_summary">Posúva text s fyzikou pružiny a posúva každý riadok mierne za riadkom nad ním. Vypnite pre šetrenie batérie na pomalších zariadeniach</string>
-  <string name="morphe_music_lyrics_relax_scroll_title">Uvoľnené skrolovanie</string>
-  <string name="morphe_music_lyrics_relax_scroll_summary">Spomalí animáciu skrolovania textu piesne a ponechá neaktívne riadky v plnej veľkosti</string>
+  <string name="morphe_music_lyrics_scroll_animation_title">Animácia posunu</string>
+  <string name="morphe_music_lyrics_scroll_animation_entry_simple">Jednoduchá</string>
+  <string name="morphe_music_lyrics_scroll_animation_entry_spring">Pružina</string>
+  <string name="morphe_music_lyrics_scroll_animation_entry_relaxed">Uvoľnená</string>
+  <string name="morphe_music_lyrics_scroll_animation_style_label">Štýl animácie</string>
+  <string name="morphe_music_lyrics_scroll_animation_simple_desc">Posúva všetky riadky naraz priamym posunom, čím šetrí batériu na pomalších zariadeniach</string>
+  <string name="morphe_music_lyrics_scroll_animation_spring_desc">Posúva každý riadok o niečo neskôr než riadok nad ním, plynulou pružinovou krivkou</string>
+  <string name="morphe_music_lyrics_scroll_animation_relaxed_desc">Posúva sa pomalšie s jemnou vlnou a neaktívne riadky ponecháva v plnej veľkosti</string>
   <string name="morphe_music_lyrics_blur_inactive_title">Rozmazať neaktívne riadky</string>
   <string name="morphe_music_lyrics_blur_inactive_summary">Jemne rozmazáva každý riadok, ktorý sa momentálne nespieva, pričom čím je riadok ďalej, tým je rozmazanie silnejšie (Android 12 a novšie). Pred Androidom 12 zostávajú neaktívne riadky ostré</string>
   <string name="morphe_music_lyrics_gap_dots_title">Zobraziť bodky pri instrumentálnom prestave</string>
@@ -1037,10 +1075,13 @@ Vyžadované cookies: SID, HSID, SSID, SAPISID, __Secure-3PAPISID, __Secure-1PAP
   <string name="morphe_music_lyrics_line_scale_summary">Vytvorí každý riadok, ktorý sa práve nespieva, o niečo menší, pričom ho stmaví</string>
   <string name="morphe_music_lyrics_split_background_title">Zobraziť pozadové vokály samostatne</string>
   <string name="morphe_music_lyrics_split_background_summary">Oddelí pozadové vokály a harmóniu od hlavnej línie. Presunie pozadový vokál napísaný v zátvorkách, napríklad \"(Oh) chcem ťa\", z spievanej línie do vlastného stmaveného riadku</string>
-  <string name="morphe_music_lyrics_hide_played_title">Skryť prehraný text</string>
-  <string name="morphe_music_lyrics_hide_played_summary">Skryje riadky textu nad práve hrajúcim riadkom</string>
-  <string name="morphe_music_lyrics_hide_unplayed_title">Skryť neprehraný text</string>
-  <string name="morphe_music_lyrics_hide_unplayed_summary">Skryje riadky textu pod práve hrajúcim riadkom</string>
+  <string name="morphe_music_lyrics_preserve_background_brackets_title">Zachovať zátvorky pri pozadových vokáloch</string>
+  <string name="morphe_music_lyrics_preserve_background_brackets_summary">Zachováva zátvorky ako \"(Oh)\" okolo pozadových vokálov vrátane ich prekladov a romanizácie</string>
+  <string name="morphe_music_lyrics_hidden_lines_title">Skryť riadky textov piesní</string>
+  <string name="morphe_music_lyrics_hidden_lines_entry_none">Vypnuté</string>
+  <string name="morphe_music_lyrics_hidden_lines_entry_played">Prehrané riadky</string>
+  <string name="morphe_music_lyrics_hidden_lines_entry_unplayed">Neprehrané riadky</string>
+  <string name="morphe_music_lyrics_hidden_lines_entry_both">Prehrané a neprehrané riadky</string>
   <string name="morphe_music_lyrics_dynamic_background_animated_title">Animovať dynamické pozadie</string>
   <string name="morphe_music_lyrics_dynamic_background_animated_summary">Počas prehrávania pohýba pozadím a pulzuje ho podľa hudby, ak má YouTube Music povolenie na prístup k mikrofónu. Vypnite pre statické pozadie, ktoré spotrebuje menej batérie</string>
   <string name="morphe_music_lyrics_panel_bg_title">Pozadie textu piesne</string>
@@ -1061,14 +1102,7 @@ Vyžadované cookies: SID, HSID, SSID, SAPISID, __Secure-3PAPISID, __Secure-1PAP
   <string name="morphe_music_lyrics_appearance_separate_title">Oddelený panel a celá obrazovka</string>
   <string name="morphe_music_lyrics_bg_separate_summary">Používať rôzne štýly pozadia pre panel s textom piesne a celú obrazovku</string>
   <string name="morphe_music_lyrics_text_color_separate_summary">Použiť inú veľkosť a farbu textu pre panel s textom piesne a celobildovkový režim</string>
-  <string name="morphe_music_lyrics_surface_panel">Panel</string>
   <string name="morphe_music_lyrics_surface_fullscreen">Celá obrazovka</string>
-  <string name="morphe_music_lyrics_surface_pair_summary">Panel: %1$s · Celá obrazovka: %2$s</string>
-  <string name="morphe_music_lyrics_panel_bg_scope_both_short">Obe</string>
-  <string name="morphe_music_lyrics_panel_bg_dynamic_animated">Dynamické (animované)</string>
-  <string name="morphe_music_lyrics_panel_bg_dynamic_static">Dynamické (statické)</string>
-  <string name="morphe_music_lyrics_panel_bg_off">Vypnuté (predvolené v aplikácii)</string>
-  <string name="morphe_music_lyrics_panel_bg_scope_both">Celá obrazovka &amp; panel</string>
   <string name="morphe_music_lyrics_text_color_swatch_label">Farba textu</string>
   <string name="morphe_music_lyrics_text_color_auto">Farba albumu</string>
   <string name="morphe_music_lyrics_text_color_preset_1">Jantarová</string>
@@ -1078,6 +1112,10 @@ Vyžadované cookies: SID, HSID, SSID, SAPISID, __Secure-3PAPISID, __Secure-1PAP
   <string name="morphe_music_lyrics_text_color_preset_5">Levandulová</string>
   <string name="morphe_music_lyrics_text_color_preset_6">Teplá biela</string>
   <string name="morphe_music_lyrics_text_color_preset_7">Čierna</string>
+  <string name="morphe_music_lyrics_bg_color_preset_1">Tmavofialová</string>
+  <string name="morphe_music_lyrics_bg_color_preset_2">Bordová</string>
+  <string name="morphe_music_lyrics_bg_color_preset_3">Tmavotyrkysová</string>
+  <string name="morphe_music_lyrics_bg_color_preset_6">Biela</string>
   <string name="morphe_music_lyrics_duet_palette">Upraviť farby duetov</string>
   <string name="morphe_music_lyrics_duet_palette_flash">Rozlíšiť vokálne farby</string>
   <string name="morphe_music_lyrics_duet_colors_title">Farby vokálov v duete</string>
@@ -1199,7 +1237,12 @@ Kliknite nižšie dvakrát na zaznamenanie segmentu SponsorBlock"</string>
   <string name="morphe_music_lyrics_transcribe_apply_align">Aplikovať zarovnanie</string>
   <string name="morphe_music_lyrics_transcribe_prompt">Požiadať o transkripciu QuickLRC</string>
   <string name="morphe_music_lyrics_none_available">K dispozícii žiadne texty piesní</string>
+  <string name="morphe_music_lyrics_none_available_subtitle">Dlhým stlačením obnovenia nižšie vyhľadajte alebo importujte text piesne</string>
   <string name="morphe_music_lyrics_instrumental">Instrumentálna skladba</string>
+  <string name="morphe_music_lyrics_instrumental_subtitle_1">Nechajte sa unášať a vychutnajte si hudbu</string>
+  <string name="morphe_music_lyrics_instrumental_subtitle_2">Žiadne spevy, iba hudba</string>
+  <string name="morphe_music_lyrics_instrumental_subtitle_3">Oddýchnite si a nechajte hrať melódiu</string>
+  <string name="morphe_music_lyrics_instrumental_subtitle_4">Čistá hudba, slová nie sú potrebné</string>
   <string name="morphe_music_lyrics_show_instrumental_title">Zobraziť instrumentál</string>
   <string name="morphe_music_lyrics_show_instrumental_summary">Na stránke s textmi zobrazí pri instrumentálnych skladbách nápis \"Instrumentál\" namiesto textu piesne</string>
   <string name="morphe_music_lyrics_transcribe_working">Transkribuje sa</string>
@@ -1288,21 +1331,11 @@ Texty piesní pochádzajú zo služieb tretích strán, ktoré nie sú spojené,
   <string name="morphe_music_crossfade_cast_disclaimer_dialog_title">Crossfade počas streamovania</string>
   <string name="morphe_music_crossfade_cast_disclaimer_message">Crossfade nie je podporovaný počas vysielania. Stále môžete vysielať a skladby sa budú meniť bez crossfade, kým vysielanie neukončíte</string>
   <string name="morphe_music_crossfade_on_seek_title">Preplývanie pri presúvaní</string>
-  <string name="morphe_music_crossfade_on_seek_summary">Pri presúvaní v skladbe plynule prejde do novej pozície namiesto náhleho preskoku</string>
+  <string name="morphe_music_crossfade_pause_resume_title">Stmievanie pri pozastavení a obnovení</string>
   <string name="morphe_music_crossfade_pause_fade_title">Plynuť pri pozastavení</string>
-  <string name="morphe_music_crossfade_pause_fade_summary">Plynule znižuje hlasitosť pred pozastavením, vrátane prípadov, keď iná aplikácia začne prehrávať zvuk</string>
   <string name="morphe_music_crossfade_pause_fade_duration_title">Dĺžka plynulého prechodu pri pozastavení a pokračovaní</string>
   <string name="morphe_music_crossfade_resume_fade_title">Plynuť pri pokračovaní</string>
-  <string name="morphe_music_crossfade_resume_fade_summary">Plynule zvyšuje hlasitosť pri pokračovaní prehrávania po pozastavení</string>
   <string name="morphe_music_crossfade_seek_duration_title">Dĺžka presúvacieho crossfade</string>
-  <string name="morphe_music_crossfade_setup_dialog_message">"Crossfade prehráva dve skladby súčasne, čo aktuálny streaming nevie. Vyžaduje zapnutú funkciu \"Spoof video streams\" s klientom \"TV Simply\".
-
-Zapnutie crossfade tieto nastavenia zmení za vás. Aplikácia sa reštartuje po opustení nastavení."</string>
-  <string name="morphe_music_crossfade_setup_dialog_confirm">Zapnúť</string>
-  <!-- 'Morphe MicroG stream spoofing' must use the same translation as morphe_microg_stream_spoofing_title -->
-  <string name="morphe_music_crossfade_setup_dialog_microg">\"Morphe MicroG stream spoofing\" bude vypnuté</string>
-  <string name="morphe_music_crossfade_setup_dialog_title">Nastaviť crossfade</string>
-  <string name="morphe_music_crossfade_setup_unavailable_message">Pre Crossfade je potrebný patch „Spoof video streams“. Aplikáciu znova opatchujte s jeho započítaním</string>
   <!-- misc.musiclinks.openMusicLinksPatch -->
   <!-- Name of the share target in the system share sheet. -->
   <string name="morphe_music_open_music_links_share_label">Prehrať na YouTube Music</string>
@@ -1707,4 +1740,29 @@ Zapnutie crossfade tieto nastavenia zmení za vás. Aplikácia sa reštartuje po
   <string name="morphe_music_ask_music_save">Uložiť</string>
   <string name="morphe_music_ask_music_saved">Uložené %s a skopírované ako M3U</string>
   <string name="morphe_music_ask_music_replace_message">Nahraďte %s inou skladbou</string>
+  <!-- interaction.spectrogram.spectrogramPatch -->
+  <string name="morphe_music_spectrogram_title">Spektrogram</string>
+  <string name="morphe_music_spectrogram_summary">Pridá Spektrogram do ponuky prehrávača, ktorý zobrazuje živý spektrogram skladby</string>
+  <string name="morphe_music_spectrogram_top_bar_button_title">Tlačidlo Spektrogram v hornom paneli</string>
+  <string name="morphe_music_spectrogram_top_bar_button_summary">Presunie Spektrogram z ponuky prehrávača na horný panel prehrávača</string>
+  <string name="morphe_music_spectrogram_settings">Nastavenia</string>
+  <string name="morphe_music_spectrogram_now">teraz</string>
+  <string name="morphe_music_spectrogram_waiting">Prehrajte pieseň, aby sa tu zobrazila</string>
+  <string name="morphe_music_spectrogram_colors">Farby</string>
+  <string name="morphe_music_spectrogram_colors_fire">Oheň</string>
+  <string name="morphe_music_spectrogram_colors_gray">Sivá</string>
+  <string name="morphe_music_spectrogram_colors_blue_yellow">Modro-žltá</string>
+  <string name="morphe_music_spectrogram_spacing">Rozostup výšok tónov</string>
+  <string name="morphe_music_spectrogram_spacing_musical">Hudobný</string>
+  <string name="morphe_music_spectrogram_spacing_even">Rovnomerný</string>
+  <string name="morphe_music_spectrogram_quality">Kvalita</string>
+  <string name="morphe_music_spectrogram_quality_low">Nízka</string>
+  <string name="morphe_music_spectrogram_quality_medium">Stredná</string>
+  <string name="morphe_music_spectrogram_quality_high">Vysoká</string>
+  <string name="morphe_music_spectrogram_quality_maximum">Maximálna</string>
+  <string name="morphe_music_spectrogram_quiet">Tiché zvuky: %s</string>
+  <string name="morphe_music_spectrogram_quiet_hidden">skryté</string>
+  <string name="morphe_music_spectrogram_quiet_normal">normálne</string>
+  <string name="morphe_music_spectrogram_quiet_boosted">zosilnené</string>
+  <string name="morphe_music_spectrogram_sync">Synchronizácia: %s ms</string>
 </resources>

@@ -202,7 +202,7 @@ Second \"item\" text"</string>
   <string name="morphe_glass_navigation_bar_blur_summary">Efekt Buzlu olduğunda, çubuğun arkasındaki sayfanın ne kadar bulanıklaşacağı (Android 12 ve sonrası). 0\'da ve Android 12\'den önce, çubuk renklendirilir</string>
   <string name="morphe_glass_navigation_bar_color_title">Renkli</string>
   <string name="morphe_glass_navigation_bar_color_entry_auto">Oto</string>
-  <string name="morphe_glass_navigation_bar_color_entry_light">Hafif</string>
+  <string name="morphe_glass_navigation_bar_color_entry_light">Aydınlık</string>
   <string name="morphe_glass_navigation_bar_color_entry_dark">Koyu</string>
   <string name="morphe_glass_navigation_bar_grain_title">Kumlanma</string>
   <string name="morphe_glass_navigation_bar_grain_summary">Buzlu akrilik gibi cam üzerinde ince kumlanma sağlar. Ayrıca güçlü bulanıklıklardaki renk şeritlerini gizler</string>
@@ -542,7 +542,7 @@ Bu işlem uygulama içinden kapatılamaz. Yalnızca uygulama verilerini temizlem
   <string name="morphe_tablet_grid_feed_summary_off">Akışlar liste şeklinde gösterilir</string>
   <!-- layout.theme.themePatch -->
   <string name="morphe_theme_preview">Temanın önizlemesi. Rengini değiştirmek için bir bölüme dokunun</string>
-  <string name="morphe_theme_preview_light">Hafif</string>
+  <string name="morphe_theme_preview_light">Aydınlık</string>
   <string name="morphe_theme_preview_dark">Koyu</string>
   <string name="morphe_theme_preview_post_title">Material You renkleri sonunda en sevdiğim uygulamalara geldi</string>
   <string name="morphe_theme_preview_indent_off">Kapalı</string>
@@ -559,7 +559,7 @@ Bu işlem uygulama içinden kapatılamaz. Yalnızca uygulama verilerini temizlem
   <string name="morphe_theme_wallpaper_summary_on">Tema renkleri duvar kağıdınızı takip eder</string>
   <string name="morphe_theme_wallpaper_applied">Tema duvar kağıdı renklerinize ayarlandı</string>
   <string name="morphe_theme_material_you_strength_title">Material You renk yoğunluğu</string>
-  <string name="morphe_theme_material_you_strength_entry_light">Hafif</string>
+  <string name="morphe_theme_material_you_strength_entry_light">Aydınlık</string>
   <string name="morphe_theme_material_you_strength_entry_medium">Orta</string>
   <string name="morphe_theme_material_you_strength_entry_vivid">Canlı</string>
   <string name="morphe_theme_entry_dark_pink">Koyu pembe</string>
@@ -712,6 +712,20 @@ Bu işlem uygulama içinden kapatılamaz. Yalnızca uygulama verilerini temizlem
   <string name="morphe_app_icon_choose_title">Uygulama simgesi seç</string>
   <string name="morphe_app_icon_default">Varsayılan</string>
   <string name="morphe_app_icon_unknown">Bilinmiyor</string>
+  <!-- misc.autocaptions.autoCaptionsPatch -->
+  <string name="morphe_auto_captions_title">Otomatik altyazılar</string>
+  <string name="morphe_auto_captions_summary">Altyazısı olmayan videoların üzerinde altyazı gösterir. Altyazılar telefonunuzda oluşturulur, bu yüzden ses hiçbir yere gönderilmez. Android 13 veya daha yeni bir sürüm gerektirir. Reddit mikrofon izni ister, ancak yalnızca videonun sesi kullanılır</string>
+  <string name="morphe_auto_captions_ai_hint">Videolar için altyazılar, konuşmadan metne, sessiz izleme, işitme engelli</string>
+  <string name="morphe_auto_captions_engine_title">Altyazı motoru</string>
+  <string name="morphe_auto_captions_engine_entry_android">Android</string>
+  <string name="morphe_auto_captions_engine_entry_gemini_nano">Gemini Nano</string>
+  <string name="morphe_auto_captions_button_title">Videolardaki CC düğmesi</string>
+  <string name="morphe_auto_captions_button_summary">Altyazıları gizlemek veya göstermek için bir videodaki CC simgesine dokunun</string>
+  <string name="morphe_auto_captions_button_show">Altyazıları göster</string>
+  <string name="morphe_auto_captions_button_hide">Altyazıları gizle</string>
+  <string name="morphe_auto_captions_downloading">Altyazı modeli indiriliyor…</string>
+  <string name="morphe_auto_captions_nano_unavailable">Gemini Nano bu telefonda kullanılamıyor. Android kullanılıyor</string>
+  <string name="morphe_auto_captions_unavailable">Altyazılar bu telefonda kullanılamıyor</string>
   <!-- misc.autorefresh.disableHomeFeedAutoRefreshPatch -->
   <string name="morphe_disable_home_feed_auto_refresh_title">Ana akış otomatik yenilemeyi devre dışı bırak</string>
   <string name="morphe_disable_home_feed_auto_refresh_summary">Bir süre sonra uygulamaya dönüldüğünde ana akış artık yeniden yüklenmez ve en üste taşınmaz. Aşağı çekerek yenileme hâlâ çalışır</string>

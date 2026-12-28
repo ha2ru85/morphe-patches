@@ -195,7 +195,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Hivi sasa umeingia kwenye \'Android VR\'</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Ili kutumia kipengele hiki, badilisha \'Mteja chaguo-msingi\' kuwa \'Android VR\'</string>
-  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_microg_remote_auth_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Inadhibitiwa na MicroG
 
 Ili kutumia mtiririko wa zamani wa kuingia, zima 'Ingia kwenye programu za Google'"</string>
@@ -205,7 +205,7 @@ Ili kutumia mtiririko wa zamani wa kuingia, zima 'Ingia kwenye programu za Googl
 Ili kuingia, bonyeza endelea hapa chini"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Toka</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Maelekezo</string>
-  <!-- "Open website" must use the same translation as gms_core_dialog_open_website_text -->
+  <!-- "Open website" must use the same translation as microg_dialog_open_website_text -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Kodi ya uanzishaji: %s
 
 1. Gusa 'Fungua tovuti' hapa chini ili kufungua tovuti ya 'Unganisha kifaa'
@@ -258,9 +258,12 @@ Ili kuingia, bonyeza endelea hapa chini"</string>
   <string name="morphe_hide_notification_media_prev_next_summary">Huficha vitufe vya Nyuma na Inayofuata katika taarifa ya vyombo vya habari, skrini ya kufunga, na vidhibiti vya spika za masikioni</string>
   <string name="morphe_disable_notification_media_seekbar_title">Zima seekbar</string>
   <string name="morphe_disable_notification_media_seekbar_summary">Huzuia kuburuta seekbar kwenye skrini ya kufunga na paneli ya taarifa</string>
-  <string name="morphe_seek_notification_media_prev_next_title">Tafuta kwa vitufe vya Nyuma &amp; Inayofuata</string>
-  <string name="morphe_seek_notification_media_prev_next_ai_hint">Fanya vitufe vya arifa na skrini ya kufunga viruke mbele na nyuma badala ya kubadilisha nyimbo</string>
-  <string name="morphe_seek_notification_media_prev_next_summary">Inabadilisha vidhibiti vya arifa ya media, skrini ya kufunga, na headphones ili kutafuta badala ya kubadilisha video</string>
+  <string name="morphe_notification_media_prev_next_title">Vitufe vya Awali &amp; Ifuatayo</string>
+  <string name="morphe_notification_media_prev_next_ai_hint">Fanya vitufe vya arifa na skrini iliyofungwa virukie mbele na nyuma badala ya kubadilisha nyimbo</string>
+  <string name="morphe_notification_media_prev_next_summary">Kwa arifa ya media, skrini iliyofungwa, na vidhibiti vya vichwa vya sauti</string>
+  <string name="morphe_notification_media_prev_next_entry_change_video">Badilisha video</string>
+  <string name="morphe_notification_media_prev_next_entry_seek">Rudisha nyuma na usogeze mbele</string>
+  <string name="morphe_notification_media_prev_next_entry_hide">Ficha</string>
   <string name="morphe_seek_notification_media_rewind_length_title">Urefu wa kurudisha nyuma</string>
   <string name="morphe_seek_notification_media_rewind_length_summary">Sekunde za kurudisha nyuma kwa kifungo cha Nyuma</string>
   <string name="morphe_seek_notification_media_fast_forward_length_title">Urefu wa kusogeza mbele</string>
@@ -373,8 +376,8 @@ Hata hivyo, hii pia itarekodi baadhi ya data za mtumiaji kama vile anwani yako y
   <!-- misc.spoof.microGStreamSpoofingPatch -->
   <string name="morphe_microg_stream_spoofing_title">Uigizaji wa mitiririko ya Morphe MicroG</string>
   <string name="morphe_microg_stream_spoofing_entry_1">Imezimwa</string>
-  <string name="morphe_microg_stream_spoofing_entry_2">Tumia uigizaji wa ndani wa Morphe MicroG (inapendekezwa)</string>
-  <string name="morphe_microg_stream_spoofing_entry_3">Tumia uigizaji wa API wa Morphe MicroG</string>
+  <string name="morphe_microg_stream_spoofing_entry_2">Ughushi wa ndani wa Morphe MicroG (unapendekezwa)</string>
+  <string name="morphe_microg_stream_spoofing_entry_3">Ughushi wa API ya Morphe MicroG</string>
   <string name="morphe_microg_stream_spoofing_unsupported_toast">Sasisha MicroG. Toleo lililosakinishwa halitumii uigizaji wa mitiririko</string>
   <string name="morphe_microg_stream_spoofing_dialog_title">Uigizaji wa mitiririko ya Morphe MicroG haufanyi kazi</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
@@ -502,6 +505,10 @@ ID ya video unayotazama hutumwa kwenye Return YouTube Dislike API, na likes na d
   <string name="morphe_glass_category_title">Kioo</string>
   <string name="morphe_cancel">Ghairi</string>
   <string name="morphe_comments_screen_summary">Chagua vipengele gani vionekane kwenye sehemu ya maoni</string>
+  <string name="morphe_comment_translate_title">Tafsiri maoni</string>
+  <string name="morphe_comment_translate_summary">Hutafsiri maoni mara yanapoonekana kwenye skrini</string>
+  <string name="morphe_comment_translate_style_title">Mtindo wa tafsiri</string>
+  <string name="morphe_comment_translate_style_original_and_translated">Asili (iliyotafsiriwa)</string>
   <string name="morphe_copy_code">Nakili nambari</string>
   <string name="morphe_corner_radius_title">Kadi ya pembe</string>
   <string name="morphe_do_not_show_again">Usionyeshe tena</string>
@@ -542,7 +549,9 @@ ID ya video unayotazama hutumwa kwenye Return YouTube Dislike API, na likes na d
   <string name="morphe_private_user_id_title">ID yako ya mtumiaji ya siri</string>
   <string name="morphe_rename">Badili jina</string>
   <string name="morphe_show_settings_button_title">Onyesha kitufe cha Mipangilio</string>
-  <string name="morphe_show_settings_button_type_title">Kitendo cha kitufe cha Mipangilio</string>
+  <string name="morphe_settings_button_entry_off">Imezimwa</string>
+  <string name="morphe_settings_button_entry_morphe">Kugusa kunafungua mipangilio ya Morphe, kugusa kwa muda mrefu kunafungua mipangilio ya programu</string>
+  <string name="morphe_settings_button_entry_app">Kugusa kunafungua mipangilio ya programu, kugusa kwa muda mrefu kunafungua mipangilio ya Morphe</string>
   <string name="morphe_show_video_effect_menu_title">Onyesha menyu ya athari ya Video</string>
   <string name="morphe_submit">Tuma</string>
   <string name="morphe_time_adjustment_step_title">Hatua ya marekebisho ya muda</string>

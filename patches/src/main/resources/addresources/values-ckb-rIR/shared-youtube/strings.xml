@@ -195,7 +195,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">ئێستا چووەتە ژوورەوە بۆ \'Android VR\'</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">بۆ بەکارهێنانی ئەم تایبەتمەندیە، \'کڕیاری بنەڕەت\' بگۆڕە بۆ \'Android VR\'</string>
-  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_microg_remote_auth_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"لای MicroG کۆنترۆڵ دەکرێت
 
 بۆ بەکارهێنانی ڕێگای کۆنی چوونەژوورەوە، 'چوونەژوورەوە بۆ ئەپەکانی گووگڵ' لادەبەرە"</string>
@@ -205,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
 بۆ چوونەژوورەوە، کلیک لەسەر بەردەوامبوون لە خوارەوە بکە"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">چوونەدەرەوە</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">ڕێنماییەکان</string>
-  <!-- "Open website" must use the same translation as gms_core_dialog_open_website_text -->
+  <!-- "Open website" must use the same translation as microg_dialog_open_website_text -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"کۆدی چالاککردن: %s
 
 1. کلیک لەسەر 'Open website' ی خوارەوە بکە بۆ کردنەوەی سایتی 'Connect a device'
@@ -258,9 +258,12 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_hide_notification_media_prev_next_summary">دوگمەکانی Previous و Next لە ئاگانامەی میدیا، شاشەی قفڵ و کۆنترۆڵی هێدفۆن دەشارێتەوە</string>
   <string name="morphe_disable_notification_media_seekbar_title">ناچالاککردنی seekbar</string>
   <string name="morphe_disable_notification_media_seekbar_summary">ڕێگە نادات seekbar ڕابکێشرێت لەسەر شاشەی قفڵ و پانێڵی ئاگانامە</string>
-  <string name="morphe_seek_notification_media_prev_next_title">گەڕان بە دوگمەکانی پێشوو و دواتر</string>
-  <string name="morphe_seek_notification_media_prev_next_ai_hint">کردنی دوگمەکانی ئاگادارکردنەوە و شاشەی قفڵ بۆ ئەوەی لەجیاتی گۆڕینی تراکەکان، بەرەو پێش و دواوە بڕۆن</string>
-  <string name="morphe_seek_notification_media_prev_next_summary">گۆڕانی کۆنترۆڵەکانی ئاگانامەی میدیا، شاشەی قفڵ و هێدفۆن بۆ گەڕان لەجیاتی گۆڕینی ڤیدیۆکان</string>
+  <string name="morphe_notification_media_prev_next_title">دوگمەکانی پێشوو &amp; دواتر</string>
+  <string name="morphe_notification_media_prev_next_ai_hint">دوگمەکانی ئاگادارکردنەوە و قفڵی شاشە وا بکە کە بەجیاتی گۆڕینی تراک، پەڕ بدەن بۆ پێش و دواوە</string>
+  <string name="morphe_notification_media_prev_next_summary">بۆ ئاگادارکردنەوەی میدیا، قفڵی شاشە و کۆنترۆڵەکانی هێدفۆن</string>
+  <string name="morphe_notification_media_prev_next_entry_change_video">گۆڕینی ڤیدیۆکان</string>
+  <string name="morphe_notification_media_prev_next_entry_seek">گەڕاندنەوە و پێشخستن</string>
+  <string name="morphe_notification_media_prev_next_entry_hide">شاردنەوە</string>
   <string name="morphe_seek_notification_media_rewind_length_title">درێژی گەڕانەوە</string>
   <string name="morphe_seek_notification_media_rewind_length_summary">چەند چرکە بگەڕێنەوە بە دوگمەی Previous</string>
   <string name="morphe_seek_notification_media_fast_forward_length_title">درێژی پێشوەختکردن</string>
@@ -373,8 +376,8 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <!-- misc.spoof.microGStreamSpoofingPatch -->
   <string name="morphe_microg_stream_spoofing_title">سپووفکردنی ستریمی Morphe MicroG</string>
   <string name="morphe_microg_stream_spoofing_entry_1">ناچالاک</string>
-  <string name="morphe_microg_stream_spoofing_entry_2">بەکارهێنانی Morphe MicroG local spoofing (پێشنیارکراوە)</string>
-  <string name="morphe_microg_stream_spoofing_entry_3">بەکارهێنانی spoofing-ی APIی Morphe MicroG</string>
+  <string name="morphe_microg_stream_spoofing_entry_2">تەڵخەڵاتنی لۆکاڵی Morphe MicroG (پێشنیارکراوە)</string>
+  <string name="morphe_microg_stream_spoofing_entry_3">تەڵخەڵاتنی APIی Morphe MicroG</string>
   <string name="morphe_microg_stream_spoofing_unsupported_toast">MicroG نوێ بکەرەوە. وەشانە دامەزراوەکە پشتگیری spoofing-ی ستریم ناکات</string>
   <string name="morphe_microg_stream_spoofing_dialog_title">سپووفکردنی ستریمی Morphe MicroG کار ناکات</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
@@ -502,6 +505,10 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_glass_category_title">شوشە</string>
   <string name="morphe_cancel">پاشگەز</string>
   <string name="morphe_comments_screen_summary">Choose which components appear in the comments section</string>
+  <string name="morphe_comment_translate_title">وەرگێڕانی کۆمێنتەکان</string>
+  <string name="morphe_comment_translate_summary">کۆمێنتەکان وەردەگێڕێت کاتێک لەسەر شاشە دەردەکەون</string>
+  <string name="morphe_comment_translate_style_title">شێوازی وەرگێڕان</string>
+  <string name="morphe_comment_translate_style_original_and_translated">ئەسڵی (وەرگێڕدراو)</string>
   <string name="morphe_copy_code">کۆپیکردنی کۆد</string>
   <string name="morphe_corner_radius_title">تریجی گۆشە</string>
   <string name="morphe_do_not_show_again">دووبارە نیشانی مەدە</string>
@@ -542,7 +549,9 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_private_user_id_title">ناسنامەی بەکارهێنەری تایبەتیت</string>
   <string name="morphe_rename">گۆڕینی ناو</string>
   <string name="morphe_show_settings_button_title">نیشاندانی دوگمەی ڕێکخستنەکان</string>
-  <string name="morphe_show_settings_button_type_title">کرداری دوگمەی ڕێکخستنەکان</string>
+  <string name="morphe_settings_button_entry_off">کوژاوە</string>
+  <string name="morphe_settings_button_entry_morphe">کرتە بکە ڕێکخستنەکانی Morphe دەکاتەوە، کرتەی درێژ ڕێکخستنەکانی ئەپ دەکاتەوە</string>
+  <string name="morphe_settings_button_entry_app">کرتە بکە ڕێکخستنەکانی ئەپ دەکاتەوە، کرتەی درێژ ڕێکخستنەکانی Morphe دەکاتەوە</string>
   <string name="morphe_show_video_effect_menu_title">نیشاندانی لیستی کاریگەرییەکانی ڤیدیۆ</string>
   <string name="morphe_submit">ناردن</string>
   <string name="morphe_time_adjustment_step_title">هەنگاوی ڕێکخستنەوەی کات</string>

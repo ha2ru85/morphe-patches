@@ -33,6 +33,7 @@ import app.morphe.extension.music.patches.lyrics.model.LyricsEmbeddingIndex;
 import app.morphe.extension.music.patches.lyrics.model.LyricsFilterDefaults;
 import app.morphe.extension.music.patches.lyrics.session.LockScreenLyrics;
 import app.morphe.extension.music.patches.lyrics.session.MiniplayerLyrics;
+import app.morphe.extension.music.patches.lyrics.storage.LyricsCache;
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.music.shared.PlayerActionBar;
 import app.morphe.extension.shared.Logger;
@@ -103,11 +104,12 @@ public final class LyricsPanelInstaller {
     private LyricsPanelInstaller() {
     }
 
-    static void onCustomFontLoaded() {
+    public static void onCustomFontLoaded() {
         LyricsPanelView panelView = panelReference.get();
         if (panelView != null) {
             panelView.applyCustomFont();
         }
+        LyricsBackgroundStyle.notifyPreviews();
         PlayerLiveLyricsView.onSettingsChanged();
     }
 
@@ -146,10 +148,23 @@ public final class LyricsPanelInstaller {
                 Context appContext = Utils.getContext();
                 if (appContext != null) {
                     Utils.runOnBackgroundThread(() -> {
-                        LyricsFontManager.reload(appContext);
-                        Utils.runOnMainThread(LyricsPanelInstaller::onCustomFontLoaded);
+                        if (LyricsFontManager.reloadIfChanged(appContext)) {
+                            Utils.runOnMainThread(LyricsPanelInstaller::onCustomFontLoaded);
+                        }
                     });
                 }
+                return;
+            }
+            if (Settings.LYRICS_PRESERVE_BACKGROUND_BRACKETS.key.equals(key)) {
+                // The brackets are cut off while parsing, so parsed lyrics are of no use anymore.
+                // A line that is all brackets is parsed the same either way and only drawn
+                // differently, which the reload below does not see as a change.
+                LyricsCache.clearMemory();
+                LyricsPanelView panelView = panelReference.get();
+                if (panelView != null) {
+                    panelView.applyLyricLayoutSettings();
+                }
+                LyricsManager.getInstance().reloadAfterSettingsChange();
                 return;
             }
             if (isAny(key,
@@ -226,6 +241,13 @@ public final class LyricsPanelInstaller {
             final boolean romanizeButtonOff =
                     Settings.LYRICS_SHOW_ROMANIZE_BUTTON.key.equals(key)
                             && !Settings.LYRICS_SHOW_ROMANIZE_BUTTON.get();
+            final boolean textColorChanged = isAny(key,
+                    Settings.LYRICS_TEXT_COLOR_SLOT, Settings.LYRICS_FULLSCREEN_TEXT_COLOR,
+                    Settings.LYRICS_TEXT_COLOR_SEPARATE, Settings.LYRICS_FULLSCREEN_TEXT_COLOR_SLOT,
+                    Settings.LYRICS_FULLSCREEN_CUSTOM_TEXT_COLOR);
+            if (textColorChanged) {
+                PlayerLiveLyricsView.onTextColorPaletteChanged();
+            }
             LyricsPanelView panelView = panelReference.get();
             if (panelView == null) {
                 // A panel opened later starts from the saved flags, so clear them here too:
@@ -262,10 +284,7 @@ public final class LyricsPanelInstaller {
             } else if (Settings.LYRICS_TUNING_PARAMS.key.equals(key)) {
                 LyricsTuningConfig.reload(Settings.LYRICS_TUNING_PARAMS.get());
                 panelView.applyTuningSettings();
-            } else if (isAny(key,
-                    Settings.LYRICS_TEXT_COLOR_SLOT, Settings.LYRICS_FULLSCREEN_TEXT_COLOR,
-                    Settings.LYRICS_TEXT_COLOR_SEPARATE, Settings.LYRICS_FULLSCREEN_TEXT_COLOR_SLOT,
-                    Settings.LYRICS_FULLSCREEN_CUSTOM_TEXT_COLOR)) {
+            } else if (textColorChanged) {
                 panelView.applyFullscreenTextColorSetting();
             } else if (isAny(key,
                     Settings.LYRICS_TEXT_SIZE, Settings.LYRICS_FULLSCREEN_TEXT_SIZE,
@@ -281,7 +300,7 @@ public final class LyricsPanelInstaller {
                 panelView.applyWordSyncSetting();
             } else if (Settings.LYRICS_WORD_ANIMATION_MODE.key.equals(key)) {
                 panelView.applyWordAnimationSettings();
-            } else if (isAny(key, Settings.LYRICS_SPRING_SCROLL, Settings.LYRICS_RELAX_SCROLL)) {
+            } else if (Settings.LYRICS_SCROLL_ANIMATION.key.equals(key)) {
                 panelView.applySpringScrollSetting();
             } else if (Settings.LYRICS_GAP_DOTS.key.equals(key)) {
                 panelView.applyGapDotsSetting();
@@ -291,13 +310,12 @@ public final class LyricsPanelInstaller {
                 panelView.applyHideInfo();
             } else if (Settings.LYRICS_SHOW_SECTION.key.equals(key)) {
                 panelView.applyShowSection();
-            } else if (isAny(key, Settings.LYRICS_HIDE_PLAYED, Settings.LYRICS_HIDE_UNPLAYED)) {
+            } else if (Settings.LYRICS_HIDDEN_LINES.key.equals(key)) {
                 panelView.applyLineOverlaySettings();
             } else if (isAny(key,
-                    Settings.LYRICS_DYNAMIC_BACKGROUND, Settings.LYRICS_DYNAMIC_BACKGROUND_ANIMATED,
+                    Settings.LYRICS_DYNAMIC_BACKGROUND_ANIMATED,
                     Settings.LYRICS_PANEL_BG_MODE, Settings.LYRICS_PANEL_BG_COLOR,
                     Settings.LYRICS_PANEL_BG_COLOR_SLOT, Settings.LYRICS_PANEL_BG_SEPARATE,
-                    Settings.LYRICS_FULLSCREEN_DYNAMIC_BACKGROUND,
                     Settings.LYRICS_FULLSCREEN_DYNAMIC_BACKGROUND_ANIMATED, Settings.LYRICS_FULLSCREEN_BG_MODE,
                     Settings.LYRICS_FULLSCREEN_BG_COLOR, Settings.LYRICS_FULLSCREEN_BG_COLOR_SLOT)) {
                 panelView.applyDynamicBackgroundSettings();
@@ -319,7 +337,8 @@ public final class LyricsPanelInstaller {
                 Settings.LYRICS_PLAYER_LIVE, Settings.LYRICS_PLAYER_LIVE_HIDE_ARTIST,
                 Settings.LYRICS_WORD_SYNC, Settings.LYRICS_WORD_ANIMATION_MODE, Settings.LYRICS_GAP_DOTS,
                 Settings.LYRICS_OFFSET_MS, Settings.LYRICS_SB_MATCHING, Settings.LYRICS_TRANSLATE_ONLY,
-                Settings.LYRICS_ROMANIZE_ONLY, Settings.LYRICS_SWAP_TRANS_ROMA);
+                Settings.LYRICS_ROMANIZE_ONLY, Settings.LYRICS_SWAP_TRANS_ROMA,
+                Settings.LYRICS_PRESERVE_BACKGROUND_BRACKETS);
     }
 
     private static boolean affectsPlayerLiveLyricsDerived(String key) {
@@ -807,7 +826,7 @@ public final class LyricsPanelInstaller {
 
     /**
      * A tab page counts as visible only when part of it is actually on screen, not merely
-     * attached: the pager keeps the pages of the neighbouring tabs attached as well.
+     * attached: the pager keeps the pages of the neighboring tabs attached as well.
      */
     private static boolean findVisibleTabContent(View view, Rect rect) {
         if (view.getVisibility() != View.VISIBLE) {
@@ -1081,21 +1100,17 @@ public final class LyricsPanelInstaller {
         return context.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
     }
 
-    public static boolean openFullscreenLyrics() {
+    public static void openFullscreenLyrics() {
         try {
             LyricsPanelView panel = panelReference.get();
-            if (panel == null) return false;
-            if (panel.isFullscreen()) return true;
-            if (panel.getParent() == null) {
-                if (!openLyricsTab()) return false;
+            if (panel == null || panel.isFullscreen()) return;
+            if (panel.getParent() != null) {
+                panel.openFullscreen();
+            } else if (openLyricsTab()) {
                 panel.post(panel::openFullscreen);
-                return true;
             }
-            panel.openFullscreen();
-            return true;
         } catch (Exception ex) {
             Logger.printException(() -> "openFullscreenLyrics failure", ex);
-            return false;
         }
     }
 

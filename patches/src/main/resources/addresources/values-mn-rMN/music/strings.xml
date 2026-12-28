@@ -142,6 +142,8 @@ Second \"item\" text"</string>
   <!-- 'Download' should be translated using the same localized wording YouTube displays for the menu. -->
   <string name="morphe_external_downloader_menu_title">Татаж авах цэсэнд гаднах татаж авагчийг ашиглах</string>
   <string name="morphe_external_downloader_menu_summary">Цэсийн Татаж авах сонголт нь гаднах татаж авагчийг нээх болно</string>
+  <string name="morphe_download_force_1080p_title">1080p татаж авахыг албаддах</string>
+  <string name="morphe_download_force_1080p_summary">Хэрэв энэ төхөөрөмж декодлох боломжтой бол YouTube Music доод чанарыг сонгосон ч 1080p татаж авалтуудыг хадгална</string>
   <string name="morphe_download_force_4k_summary">YouTube Music энэ төхөөрөмж дээр тоглуулах боломжгүй гэж шийдсэн байсан ч 1440p болон 4K татаж авсан файлуудыг хадгална</string>
   <string name="morphe_music_sync_in_app_downloads_title">Татаж авсан дуунуудаа харах</string>
   <string name="morphe_music_sync_in_app_downloads_summary">Дууны цэсэнд татаж авсан дуунуудад \"Татаж авсан\" гэж харагдах бөгөөд \"Татаж авах\" гэсэн сонголт нь татаж авсан дууг устгахыг хүснэ</string>
@@ -217,8 +219,6 @@ Second \"item\" text"</string>
   <string name="morphe_music_crossfade_screen_title">Кросфейд</string>
   <string name="morphe_music_crossfade_screen_summary">Дуунуудыг хооронд нь зөөлөн шилжүүлэх</string>
   <string name="morphe_music_crossfade_enabled_title">Кросфейдыг идэвхжүүлэх</string>
-  <!--- "TV Simply" and "visionOS" must be kept untranslated -->
-  <string name="morphe_music_crossfade_enabled_summary_unavailable">Crossfade-ийг ашиглахын тулд \'Spoof video streams\' хэсгийн \'Default client\'-ийг \'TV Simply\' эсвэл \'visionOS\' болгож өөрчилнө үү</string>
   <string name="morphe_music_crossfade_curve_title">Бүдгэрэх муруй</string>
   <string name="morphe_music_crossfade_curve_entry_equal_power">Тэнцүү хүч</string>
   <string name="morphe_music_crossfade_curve_entry_ease_out_cubic">Нарийн барилт</string>
@@ -233,18 +233,14 @@ Second \"item\" text"</string>
   <string name="morphe_crossfade_duration_750ms">750 миллисекунд</string>
   <string name="morphe_crossfade_duration_11000ms">11 секунд</string>
   <string name="morphe_crossfade_duration_12000ms">12 секунд</string>
+  <string name="morphe_music_crossfade_when_title">Хэзээ зөөлөн шилжих</string>
   <string name="morphe_music_crossfade_on_skip_title">Гараар алгасах үед crossfade хийх</string>
-  <string name="morphe_music_crossfade_on_skip_summary">Дараагийн трек рүү гараар шилжэхэд кроссфейд эффект хэрэглэнэ</string>
   <string name="morphe_music_crossfade_on_auto_advance_title">Автоматаар шилжих үед crossfade хийх</string>
-  <string name="morphe_music_crossfade_on_auto_advance_summary">Трек дуусах үед кроссфейд эффект хэрэглэнэ</string>
   <string name="morphe_music_crossfade_session_control_title">Сешн хяналт</string>
   <string name="morphe_music_crossfade_session_control_summary">Кроссфейдийг түр зогсоох эсвэл сэргээхийн тулд хольж тоглуулах товчлуурыг удаан дарна уу</string>
   <string name="morphe_music_crossfade_paused_toast">Энэ сешн дээр кроссфейдийг түр зогсоолоо</string>
   <string name="morphe_music_crossfade_resumed_toast">Кроссфейдийг сэргээлээ</string>
   <string name="morphe_music_crossfade_video_mode_disabled_toast">Кроссфейд идэвхжсэн үед видео горимыг ашиглах боломжгүй</string>
-  <!--- "TV Simply" and "visionOS" must be kept untranslated -->
-  <string name="morphe_music_crossfade_visionos_toast">Crossfade нь \'visionOS\'-той ажиллахгүй. \'Spoof video streams\' хэсгийн \'Default client\'-ийг \'TV Simply\' болгож өөрчилнө үү</string>
-  <string name="morphe_music_crossfade_spoof_client_toast">Crossfade нь энэхүү spoof урсгалын клиенттэй ажиллахгүй байна</string>
   <string name="morphe_music_crossfade_cast_unstable_toast">Casting хийж байх үед Crossfade идэвхгүй байна</string>
   <string name="morphe_music_crossfade_about_how_title">Хэрхэн ажилладаг вэ</string>
   <string name="morphe_music_crossfade_about_how_summary">"Crossfade нь таны тохируулсан хугацаа болон муруйн дагуу нэг дууны төгсгөлийг дараагийн дууны эхлэлтэй давхлуулдаг
@@ -275,6 +271,17 @@ Fade-ийн хугацаанаас богино дуунууд crossfade хий�
   <!-- interaction.casting.castingPatch -->
   <string name="morphe_music_casting_title">Дамжуулах</string>
   <string name="morphe_music_casting_summary">Cast товчлуур нь Cast төхөөрөмжүүд рүү зар сурталчилгаагүйгээр дамжуулах, мөн таны Wi-Fi сүлжээнд байгаа Sonos болон бусад UPnP чанга яригч руу урсгал дамжуулах боломжтой</string>
+  <string name="morphe_music_casting_upnp_track_change_title">UPnP чанга яригчид дээр трек солигдох</string>
+  <string name="morphe_music_casting_cast_track_change_title">Сурталчилгаагүй Cast төхөөрөмж дээр трек солигдох</string>
+  <string name="morphe_music_casting_track_change_entry_queue">Дараагийн трекийг урьдчилан ачаалах</string>
+  <string name="morphe_music_casting_track_change_entry_load">Өмнөх трекийн дараа дараагийн трекийг ачаалах</string>
+  <string name="morphe_music_casting_upnp_track_change_entry_continuous">Трек бүрт ижил дамжуулалтыг дахин ачаалах</string>
+  <string name="morphe_music_casting_cast_track_change_entry_continuous">Нэг дамжуулалтыг тоглуулж, зөвхөн эхний тректэй харуулах</string>
+  <string name="morphe_music_casting_track_start_correction_title">Cast хийх үед трекүүдийн хооронд хуваах</string>
+  <string name="morphe_music_casting_track_start_correction_entry_0">Автомат</string>
+  <string name="morphe_music_casting_track_start_correction_entry_250">0.25 секундээр эрт</string>
+  <string name="morphe_music_casting_track_start_correction_entry_500">0.5 секундээр эрт</string>
+  <string name="morphe_music_casting_track_start_correction_entry_1000">1 секундээр эрт</string>
   <string name="morphe_music_casting_sheet_title">Төхөөрөмжтэй холбох</string>
   <string name="morphe_music_casting_searching">Таны Wi-Fi сүлжээнээс чанга яригч хайж байна…</string>
   <string name="morphe_music_casting_choose_speaker">Wi-Fi сүлжээнийхээ чанга яригчийг сонгоно уу</string>
@@ -358,6 +365,12 @@ Fade-ийн хугацаанаас богино дуунууд crossfade хий�
   <string name="morphe_music_playlist_track_tap_action_entry_add_to_queue">Сонгосон трекийг дарааллын жагсаалтад нэмэх</string>
   <!-- 'Added to queue' should be translated using the same localized wording YouTube Music displays for the toast. -->
   <string name="morphe_music_playlist_track_tap_added_to_queue">Дарааллаа нэмлээ</string>
+  <!-- layout.uploaddate.showUploadDatePatch -->
+  <string name="morphe_music_show_upload_date_title">Байршуулсан огноог харуулах</string>
+  <string name="morphe_music_upload_date_summary">Уран бүтээлчийн доор, тоглуулагч болон дууны цэсэнд харагдана</string>
+  <string name="morphe_music_upload_date_entry_off">Унтраасан</string>
+  <string name="morphe_music_upload_date_entry_relative">Хэдэн хугацааны өмнө</string>
+  <string name="morphe_music_upload_date_entry_exact">Яг огноо</string>
   <!-- layout.playlisttags.playlistTagsPatch -->
   <string name="morphe_music_playlist_tags_screen_title">Жагсаалтын тагууд</string>
   <string name="morphe_music_playlist_tags_screen_summary">Жагсаалтуудад таг нэмж, Номын санг тагаар шүүх</string>
@@ -458,17 +471,18 @@ Fade-ийн хугацаанаас богино дуунууд crossfade хий�
   <string name="morphe_music_light_theme_title">Гэрэлтэй сэдэв</string>
   <string name="morphe_music_theme_colors_summary">Аппликейшний гэрэлтэй сэдэв, арын дэвсгэр, текст болон гол өнгөнүүд</string>
   <!-- layout.miniplayer.changeMiniplayerColorPatch -->
-  <string name="morphe_music_change_miniplayer_color_title">Өнгөг өөрчлөх</string>
-  <string name="morphe_music_change_miniplayer_color_summary">Жижиг тоглуулагчийн өнгийг бүтэн дэлгэцийн тоглуулагчийнхтай тааруулна</string>
+  <string name="morphe_music_miniplayer_color_entry_default">Үндсэн</string>
+  <string name="morphe_music_miniplayer_color_entry_match_player">Бүтэн дэлгэцийн тоглуулагчтай адилтгах</string>
   <string name="morphe_music_custom_miniplayer_color_title">Өөрийн өнгө</string>
-  <string name="morphe_music_custom_miniplayer_color_summary">Цомгийн зургийн өнгөний оронд тусгай өнгийг ашиглах болно</string>
   <string name="morphe_music_custom_miniplayer_color_value_title">Мини-тоглуулагчийн өнгө</string>
-  <string name="morphe_music_custom_miniplayer_color_value_summary">Мини-тоглуулагчийн дэвсгэр өнгө</string>
   <string name="morphe_music_change_navigation_bar_color_title">Навигацийн зурвасны өнгийг өөрчлөх</string>
   <string name="morphe_music_change_navigation_bar_color_summary">Навигацийн зурвасны өнгийг дүүрэн дэлгэцийн тоглуулагчид тохируулна</string>
   <!-- layout.miniplayer.miniplayerNextPreviousButtonsPatch -->
   <string name="morphe_music_miniplayer_next_button_title">Дараагийн товчийг харуулах</string>
   <string name="morphe_music_miniplayer_previous_button_title">Өмнөх товчийг харуулах</string>
+  <!-- layout.miniplayer.miniplayerTopProgressBarPatch -->
+  <string name="morphe_music_miniplayer_top_progress_bar_title">Явцын мөрийг дээд талд харуулах</string>
+  <string name="morphe_music_miniplayer_top_progress_bar_summary">Миниплеер дэлгэцийн дээд талд байх үед, жишээлбэл дууны үг эсвэл дараалалын хуудас нээлттэй үед миниплеерийн явцын мөрийг харуулна</string>
   <!-- layout.miniplayer.enableForcedMiniplayerPatch -->
   <string name="morphe_music_enable_forced_miniplayer_title">Миниплеерыг албадан идэвхжүүлэх</string>
   <string name="morphe_music_enable_forced_miniplayer_summary">Шинэ дуу эхлэхэд тоглуулагчийг автоматаар бүтэн дэлгэц рүү тэлэхээс сэргийлнэ</string>
@@ -476,6 +490,10 @@ Fade-ийн хугацаанаас богино дуунууд crossfade хий�
   <string name="morphe_music_enable_swipe_to_dismiss_miniplayer_title">Гулсгаж хаахыг идэвхжүүлэх</string>
   <string name="morphe_music_enable_swipe_to_dismiss_miniplayer_summary">Мини-тоглуулагч дээр доошоо гүйлгэж хаах боломжийг олгоно</string>
   <!-- layout.buttons.navigation.navigationBarPatch -->
+  <!-- 'Home' should be translated using the same localized wording YouTube Music displays for the tab. -->
+  <string name="morphe_music_back_opens_home_title">Буцах товч аппыг хаахаас өмнө Нүүр хуудсыг нээнэ</string>
+  <string name="morphe_music_back_opens_home_summary">Өөр таб дээрээс буцахад Нүүр таб нээгдэнэ. Нүүр таб дээр хоёр удаа буцахад апп хаагдана</string>
+  <string name="morphe_music_back_opens_home_toast">Аппыг хаахын тулд дахин буцна уу</string>
   <!-- 'Home' should be translated using the same localized wording YouTube Music displays for the tab. -->
   <string name="morphe_music_hide_navigation_bar_home_button_title">Нүүр хуудасны товчийг нуух</string>
   <!-- 'Samples' should be translated using the same localized wording YouTube Music displays for the tab. -->
@@ -491,9 +509,11 @@ Fade-ийн хугацаанаас богино дуунууд crossfade хий�
   <string name="morphe_music_restore_navigation_bar_samples_tab_title">Samples табыг сэргээх</string>
   <string name="morphe_music_restore_navigation_bar_samples_tab_summary">YouTube Music-ээс устгасан Нүүр болон Хайлт хоёрын хооронд байдаг Samples табыг буцаан авчирна</string>
   <string name="morphe_music_restore_navigation_bar_samples_tab_ai_hint">Доод хэсгийн цэсний хөгжмийн богино хэсгүүдийн табыг буцаан авчирна</string>
+  <!-- 'Subscriptions' should be translated using the same localized wording YouTube displays for the tab. -->
+  <string name="morphe_music_show_navigation_bar_subscriptions_button_title">Бүртгэлүүд товчийг харуулах</string>
+  <string name="morphe_music_show_navigation_bar_subscriptions_button_summary">Таны бүртгүүлсэн уран бүтээлчид болон сувгуудын шинэ видео, цомог, сингл бүхий хуудсыг хамгийн шинэ нь эхэнд байхаар нээнэ</string>
   <!-- 'Downloads' should be translated using the same localized wording YouTube Music displays for the tab. -->
   <string name="morphe_music_show_navigation_bar_downloads_button_title">Татаж авсан файлуудын товчийг харуулах</string>
-  <string name="morphe_music_show_navigation_bar_settings_button_type_summary">Идэвхжүүлсэн үед товшихад Morphe-ийн тохиргоо, удаан дарахад YouTube Music-ийн тохиргоог нээнэ; солихын тулд идэвхгүй болгоно уу</string>
   <string name="morphe_music_navigation_bar_glass_summary">Навигацийн панелийг х तैरэх, бөөрөнхий, хагас тунгалаг капсул хэлбэрээр харуулна</string>
   <string name="morphe_music_navigation_bar_glass_size_title">Шилэн навигацийн зур асны хэмжээ ба загвар</string>
   <string name="morphe_music_navigation_bar_glass_size_summary">Шилэн навигацийн зур асны өндөр, өргөн, товчлуурын зай, тунгалаг байдал болон ирмэгийн гэрэлтүүлгийг урьдчилан харах хэсэгтэйгээр тохируулна. Дэлгэцийн өргөнд багтахгүй товчлуурууд нуугдана</string>
@@ -614,13 +634,15 @@ Fade-ийн хугацаанаас богино дуунууд crossfade хий�
 Ард фондоор тоглуулах үед scrobbling синхрончлол хэвийн явахын тулд YouTube Music аппликейшний батерейны хэрэглээг \"Хязгааргүй\" болгож тохируулаарай"</string>
   <!-- interaction.discordrpc.discordRpcPatch -->
   <string name="morphe_discord_rpc_enabled_ai_hint">Таны сонсож буй дууг Discord-ын хэрэглэгчийн профайлын төлөвт харуулах</string>
-  <string name="morphe_discord_rpc_about_summary">"Discord Rich Presence нь таны Discord профайл дээр тоглогдож буй трекийг харуулдаг
+  <string name="morphe_discord_rpc_about_summary">"Discord Rich Presence нь таны Discord профайл дээр тоглуулж буй трекийг харуулна
 
-Хэрэв энэ төхөөрөмж дээр Discord аппликейшн суурилуулсан бол нэвтэрсэн байгаа хаяг дээр трекийг харуулна. Үгүй бол Discord хаягаараа нэвтэрнэ үү
+Хэрэв Discord аппликейшн энэ төхөөрөмжид суулгагдсан бол тухайн трекийг нэвтэрсэн бүртгэл дээр харуулна. Үгүй бол Discord бүртгэлээрээ нэвтэрнэ үү
 
-Хэрэв трек харагдахгүй бол Discord-ын Activity Privacy тохиргооноос \"Share your detected activities with others\" гэсэн сонголтыг идэвхжүүлнэ үү
+Төхөөрөмжийн файлын зургийг зөвхөн Discord бүртгэлээрээ нэвтэрсэн тохиолдолд харуулна
 
-Ард фондоор тоглуулах үед ажилласаар байлгахын тулд YouTube Music-ийн батерейны хэрэглээг \"Unrestricted\" болгож тохируулна уу"</string>
+Хэрэв трек харагдахгүй байвал Discord-ийн Activity Privacy тохиргоонд \"Share your detected activities with others\" гэснийг асаана уу
+
+Арын дэвсгэрт тоглуулах үед ажиллуулахын тулд YouTube Music-ийн батарейны хэрэглээг \"Unrestricted\" болгож тохируулна уу"</string>
   <string name="morphe_discord_rpc_activity_name_entry_author">Уран бүтээлч</string>
   <string name="morphe_discord_rpc_activity_name_entry_title">Дууны нэр</string>
   <string name="morphe_discord_rpc_button_label_summary">Трекийг нээнэ товчлуурын текст</string>
@@ -628,6 +650,10 @@ Fade-ийн хугацаанаас богино дуунууд crossfade хий�
   <string name="morphe_discord_rpc_hide_when_paused_summary">Тоглуулалт түр зогссон үед трекийг профайлаас устгах</string>
   <string name="morphe_music_discord_rpc_metadata_cleanup_title">Мета өгөгдлийг цэвэрлэх</string>
   <string name="morphe_music_discord_rpc_metadata_cleanup_summary">\"Official Video\", \"Remastered\" болон \"- Topic\" гэх мэт илүүц мэдээллийг устгах</string>
+  <string name="morphe_discord_rpc_animated_artwork_title">Хөдөлгөөнт зураг харуулах</string>
+  <string name="morphe_discord_rpc_animated_artwork_summary">"Хэрэв хөдөлгөөнт зураг идэвхтэй бол дууны хөдөлгөөнт зургийг, видео тоглуулж байгаа бол богино хөдөлгөөнт урьдчилан харахыг харуулна
+
+Discord бүртгэлээрээ нэвтрэх шаардлагатай"</string>
   <string name="morphe_discord_rpc_show_album_title">Цомгийн нэрийг харуулах</string>
   <string name="morphe_discord_rpc_show_album_summary">Цомгийн нэрийг зургийн хамт харуулах</string>
   <string name="morphe_discord_rpc_show_buttons_summary">Дууг YouTube Music дээр нээх товчийг харуулах</string>
@@ -677,6 +703,14 @@ Fade-ийн хугацаанаас богино дуунууд crossfade хий�
   <string name="morphe_music_soundproof_about_summary">"Уран бүтээлчдийн мэдээлэл SoundProof-Dumps (github.com/NuclearBlox/SoundProof-Dumps)-оос өдөр бүр нэг удаа татагдаж шинэчлэгддэг. Алгасах нь таны тоглуулж буй зүйлийн талаар юу ч илгээхгүй. SoundProof хүснэгтийг нээхэд сүүлийн үеийн саналаа харах болон санал өгөх зорилгоор одоогийн уран бүтээлчийн нэрийг SoundProof сервер рүү илгээдэг. Сервер нь санал өгөгчдийг IP хаягаар нь ялгадаг тул таны санал өөр сүлжээнд өөр харагдаж болно.
 
 Өгөгдлийн сан нь ODC Open Database License (ODbL) лицензийн дагуу зөвшөөрөгдсөн. xoundbyte-ийн Soul Over AI-аас авсан бичлэгүүд нь CC BY 4.0 лицензийн дагуу зөвшөөрөгдсөн. SoundProof болон Soul Over AI-тай холбогдоогүй, тэдгээрийн дэмжлэггүйгээр ажилладаг."</string>
+  <!-- layout.subscriptions.subscriptionsFeedPatch -->
+  <string name="morphe_music_subscriptions_empty">Таны бүртгүүлсэн уран бүтээлчид болон сувгуудын шинэ видео, цомог, синглүүд энд харагдана</string>
+  <string name="morphe_music_subscriptions_loading">Таны бүртгүүлсэн бусад сувгуудыг ачаалж байна</string>
+  <!-- Filters at the top of the page: everything, only the releases, and only the videos (which has its own string). -->
+  <string name="morphe_music_subscriptions_filter_all">Бүгд</string>
+  <string name="morphe_music_subscriptions_filter_releases">Цомог ба синглүүд</string>
+  <!-- 'Go to artist' should be translated using the same localized wording YouTube Music displays for the menu item. -->
+  <string name="morphe_music_subscriptions_go_to_artist">Уран бүтээлч рүү очих</string>
   <!-- layout.animatedartwork.animatedArtworkPatch -->
   <string name="morphe_music_animated_artwork_screen_title">Хөдөлгөөнт урлагийн бүтээл</string>
   <string name="morphe_music_animated_artwork_screen_summary">Тоглуулагчид Spotify, Apple Music болон Yandex Music-ийн хөдөлгөөнт зургийг харуулах</string>
@@ -1023,10 +1057,14 @@ Spotify-ийн бүртгэлийг ингэж ашиглах нь Spotify-ий�
   <string name="morphe_music_lyrics_word_anim_character_desc">Цаг хугацаа нь эхлэх үед үг эсвэл нэгжийг шууд гэрэлтүүлнэ</string>
   <string name="morphe_music_lyrics_word_anim_karaoke">Караоке</string>
   <string name="morphe_music_lyrics_word_anim_karaoke_desc">Зөвхөн идэвхтэй үгийг онцолж, өмнөх үгсийг дахин бүдгэрүүлнэ</string>
-  <string name="morphe_music_lyrics_spring_scroll_title">Пүршэн гүйлгэлтийг ашиглах</string>
-  <string name="morphe_music_lyrics_spring_scroll_summary">Дууны үгийг пүршний физикээр гүйлгэж, мөр бүрийг дээрх мөрнөөсөө бага зэрэг залгаж харуулна. Удган төхөөрөмж дээр батерей хэмнэхийн тулд үүнийг унтраана уу</string>
-  <string name="morphe_music_lyrics_relax_scroll_title">Зөөлөн гүйлгэх</string>
-  <string name="morphe_music_lyrics_relax_scroll_summary">Дууны үг гүйлгэх хөдөлгөөнийг удаашруулж, идэвхгүй мөрүүдийг бүтэн хэмжээгээр нь хадгална</string>
+  <string name="morphe_music_lyrics_scroll_animation_title">Гүйлгэх анимаци</string>
+  <string name="morphe_music_lyrics_scroll_animation_entry_simple">Энгийн</string>
+  <string name="morphe_music_lyrics_scroll_animation_entry_spring">Spring</string>
+  <string name="morphe_music_lyrics_scroll_animation_entry_relaxed">Relaxed</string>
+  <string name="morphe_music_lyrics_scroll_animation_style_label">Хөдөлгөөний хэв маяг</string>
+  <string name="morphe_music_lyrics_scroll_animation_simple_desc">Бүх мөрийг нэг дор шууд гүйлгэнэ, удаан төхөөрөмж дээр батарей хэмнэнэ</string>
+  <string name="morphe_music_lyrics_scroll_animation_spring_desc">Мөр бүрийг дээрх мөрнөөс бага зэрэг хойш, жигд пружин муруйтай хөдөлгөнө</string>
+  <string name="morphe_music_lyrics_scroll_animation_relaxed_desc">Зөөлөн долгионтой, илүү удаан гүйлгэж, идэвхгүй мөрүүдийг бүтэн хэмжээнд байлгана</string>
   <string name="morphe_music_lyrics_blur_inactive_title">Идэвхгүй мөрүүдийг бүдгэрүүлэх</string>
   <string name="morphe_music_lyrics_blur_inactive_summary">Одоогоор дуулж байгаагүй мөр бүрийг зөөлөн бүдгэрүүлнэ, холдох тусам илүү бүдгэрнэ (Android 12 ба түүнээс хойш). Android 12-оос өмнөх хувилбаруудад идэвхгүй мөрүүд тодорхой хэвээр байна</string>
   <string name="morphe_music_lyrics_gap_dots_title">Хөгжмийн зогсолт үеийн цэгүүдийг näyttэх</string>
@@ -1037,10 +1075,13 @@ Spotify-ийн бүртгэлийг ингэж ашиглах нь Spotify-ий�
   <string name="morphe_music_lyrics_line_scale_summary">Одоогоор дуулж байгаагүй бүх мөрийг бүдгэрүүлэхийн зэрэгцээ бага зэрэг жижигээр дүрсэлнэ</string>
   <string name="morphe_music_lyrics_split_background_title">Арын дууг тусад нь харуулах</string>
   <string name="morphe_music_lyrics_split_background_summary">Арын дуу болон эгшгийг үндсэн мөрнөөс салгана. Жишээ нь, \"(Oh) I want you\" гэх мэт хаалтанд бичигдсэн арын дууг дуулж буй мөрнөөс гаргаж, тусдаа бүдгэрүүлсэн мөр рүү шилжүүлнэ</string>
-  <string name="morphe_music_lyrics_hide_played_title">Дуулагдсан үгсийг нуух</string>
-  <string name="morphe_music_lyrics_hide_played_summary">Одоо тоглож буй мөрөөс дээгүүрх дууны үгсийг нуух</string>
-  <string name="morphe_music_lyrics_hide_unplayed_title">Дуулаагүй үгсийг нуух</string>
-  <string name="morphe_music_lyrics_hide_unplayed_summary">Одоо тоглож буй мөрөөс доогуурх дууны үгсийг нуух</string>
+  <string name="morphe_music_lyrics_preserve_background_brackets_title">Дэвсгэр дуу хоолойн хаалтыг хадгалах</string>
+  <string name="morphe_music_lyrics_preserve_background_brackets_summary">Дэвсгэр дуу хоолойг орчуулга болон латин галигтай нь хамт \"(Oh)\" мэт хаалтанд хадгална</string>
+  <string name="morphe_music_lyrics_hidden_lines_title">Дууны үгийн мөрийг нуух</string>
+  <string name="morphe_music_lyrics_hidden_lines_entry_none">Унтраасан</string>
+  <string name="morphe_music_lyrics_hidden_lines_entry_played">Тоглуулсан мөрүүд</string>
+  <string name="morphe_music_lyrics_hidden_lines_entry_unplayed">Тоглуулаагүй мөрүүд</string>
+  <string name="morphe_music_lyrics_hidden_lines_entry_both">Тоглуулсан болон тоглуулаагүй мөрүүд</string>
   <string name="morphe_music_lyrics_dynamic_background_animated_title">Динамик дэвсгэрийг хөдөлгөөнд оруулах</string>
   <string name="morphe_music_lyrics_dynamic_background_animated_summary">Тоглуулах үед дэвсгэрийг хөдөлгөх бөгөөд хэрэв YouTube Music микрофоны зөвшөөрөлтэй бол хөгжмийн хэмнэлээр гүрэлзүүлнэ. Батерейг бага зарцуулах хөдөлгөөнгүй дэвсгэр ашиглахын тулд үүнийг унтраана уу</string>
   <string name="morphe_music_lyrics_panel_bg_title">Дууны үгний дэвсгэр</string>
@@ -1061,14 +1102,7 @@ Spotify-ийн бүртгэлийг ингэж ашиглах нь Spotify-ий�
   <string name="morphe_music_lyrics_appearance_separate_title">Панел болон бүтэн дэлгэцийг тусад нь</string>
   <string name="morphe_music_lyrics_bg_separate_summary">Дууны үгийн панел болон бүтэн дэлгэцэнд өөр өөр ард фонсны загвар ашиглах</string>
   <string name="morphe_music_lyrics_text_color_separate_summary">Дууны үгний хэсэг болон бүтэн дэлгэцэд өөр өөр текстийн хэмжээ, өнгө ашиглах</string>
-  <string name="morphe_music_lyrics_surface_panel">Панел</string>
   <string name="morphe_music_lyrics_surface_fullscreen">Бүтэн дэлгэц</string>
-  <string name="morphe_music_lyrics_surface_pair_summary">Панел: %1$s · Бүтэн дэлгэц: %2$s</string>
-  <string name="morphe_music_lyrics_panel_bg_scope_both_short">Хоёулаа</string>
-  <string name="morphe_music_lyrics_panel_bg_dynamic_animated">Динамик (Хөдөлгөөнт)</string>
-  <string name="morphe_music_lyrics_panel_bg_dynamic_static">Динамик (Статик)</string>
-  <string name="morphe_music_lyrics_panel_bg_off">Унтраах (Аппликейшны үндсэн)</string>
-  <string name="morphe_music_lyrics_panel_bg_scope_both">Бүтэн дэлгэц &amp; панел</string>
   <string name="morphe_music_lyrics_text_color_swatch_label">Текстийн өнгө</string>
   <string name="morphe_music_lyrics_text_color_auto">Альбомын өнгө</string>
   <string name="morphe_music_lyrics_text_color_preset_1">Шар бор</string>
@@ -1078,6 +1112,10 @@ Spotify-ийн бүртгэлийг ингэж ашиглах нь Spotify-ий�
   <string name="morphe_music_lyrics_text_color_preset_5">Лаванда</string>
   <string name="morphe_music_lyrics_text_color_preset_6">Дулаан цагаан</string>
   <string name="morphe_music_lyrics_text_color_preset_7">Хар</string>
+  <string name="morphe_music_lyrics_bg_color_preset_1">Бараан нил ягаан</string>
+  <string name="morphe_music_lyrics_bg_color_preset_2">Бургунди</string>
+  <string name="morphe_music_lyrics_bg_color_preset_3">Бараан цэнхэр ногоон</string>
+  <string name="morphe_music_lyrics_bg_color_preset_6">Цагаан</string>
   <string name="morphe_music_lyrics_duet_palette">Дуэт өнгөнүүдийг засах</string>
   <string name="morphe_music_lyrics_duet_palette_flash">Дуучин бүрийн өнгийг ялгах</string>
   <string name="morphe_music_lyrics_duet_colors_title">Дуэтийн хоолойны өнгө</string>
@@ -1199,7 +1237,12 @@ SponsorBlock хэсгийг бүртгэхийн тулд доорх хэсэг�
   <string name="morphe_music_lyrics_transcribe_apply_align">Тэнхрууллыг хэрэглэх</string>
   <string name="morphe_music_lyrics_transcribe_prompt">QuickLRC-ийн транскрипцийг хүсэх</string>
   <string name="morphe_music_lyrics_none_available">Дууны үг олдохгүй байна</string>
+  <string name="morphe_music_lyrics_none_available_subtitle">Доорх шинэчлэх товчийг удаан дарж дуунд үг хайх эсвэл импортлоно</string>
   <string name="morphe_music_lyrics_instrumental">Зөвхөн хөгжим</string>
+  <string name="morphe_music_lyrics_instrumental_subtitle_1">Урсгаад, хөгжмөө мэдэрч аз жаргаарай</string>
+  <string name="morphe_music_lyrics_instrumental_subtitle_2">Энд дуу хоолой байхгүй, зөвхөн хөгжим</string>
+  <string name="morphe_music_lyrics_instrumental_subtitle_3">Суугаад аяыг сонсоорой</string>
+  <string name="morphe_music_lyrics_instrumental_subtitle_4">Цэвэр хөгжим, үг шаардлагагүй</string>
   <string name="morphe_music_lyrics_show_instrumental_title">Хөгжмийн хэрэгслийн хэсгийг харуулах</string>
   <string name="morphe_music_lyrics_show_instrumental_summary">Хөгжмийн хэрэгслийн трекүүдийн хувьд дууны үгний оронд дууны үгний хуудсанд \"Хөгжмийн хэрэгсэл\" гэж харуулна</string>
   <string name="morphe_music_lyrics_transcribe_working">Транскрипци хийж байна</string>
@@ -1288,21 +1331,11 @@ SponsorBlock хэсгийг бүртгэхийн тулд доорх хэсэг�
   <string name="morphe_music_crossfade_cast_disclaimer_dialog_title">Cast хийх үеийн crossfade</string>
   <string name="morphe_music_crossfade_cast_disclaimer_message">Cast хийж байх үед Crossfade дэмжигддэггүй. Та Cast-ийг үргэлжлүүлэн ашиглах боломжтой бөгөөд Cast-ийг зогсоотал дуунууд crossfade-гүйгээр солигдох болно</string>
   <string name="morphe_music_crossfade_on_seek_title">Ухраах/урагшлуулах үед crossfade хийх</string>
-  <string name="morphe_music_crossfade_on_seek_summary">Ухраах эсвэл урагшлуулах үед шууд үсрэхгүйгээр шинэ байрлал руу зөөлөн шилжинэ</string>
+  <string name="morphe_music_crossfade_pause_resume_title">Түр зогсоох болон үргэлжлүүлэх үед бүдгэрүүлэх</string>
   <string name="morphe_music_crossfade_pause_fade_title">Түр зогсоох үед аялгаар намсгах</string>
-  <string name="morphe_music_crossfade_pause_fade_summary">Түр зогсоохын өмнө, мөн өөр апп аудио тоглуулахад дууны хэмжээг зөөлөн намсгана</string>
   <string name="morphe_music_crossfade_pause_fade_duration_title">Түр зогсоох болон үргэлжлүүлэх хугацаа</string>
   <string name="morphe_music_crossfade_resume_fade_title">Үргэлжлүүлэх үед аялгаар ихэсгэх</string>
-  <string name="morphe_music_crossfade_resume_fade_summary">Түр зогсоолтын дараа тоглуулалт эхлэхэд дууны хэмжээг зөөлөн ихэсгэнэ</string>
   <string name="morphe_music_crossfade_seek_duration_title">Ухраах/урагшлуулах crossfade-ийн хугацаа</string>
-  <string name="morphe_music_crossfade_setup_dialog_message">"Crossfade нь хоёр дууг нэгэн зэрэг тоглуулдаг бөгөөд энэ нь одоогийн урсгал тоглуулагчийн боломжгүй функц юм. Үүнийг ашиглахын тулд 'Видео урсгалыг дуурайх' тохиргоог 'TV Simply' клиентээр идэвхжүүлэх шаардлагатай.
-
-Crossfade-ийг идэвхжүүлснээр эдгээр тохиргоог автоматаар өөрчилнө. Та тохиргооноос гарах үед апп дахин ачаална."</string>
-  <string name="morphe_music_crossfade_setup_dialog_confirm">Асаах</string>
-  <!-- 'Morphe MicroG stream spoofing' must use the same translation as morphe_microg_stream_spoofing_title -->
-  <string name="morphe_music_crossfade_setup_dialog_microg">\"Morphe MicroG stream spoofing\" функцийг унтраана</string>
-  <string name="morphe_music_crossfade_setup_dialog_title">Crossfade-ийг тохируулах</string>
-  <string name="morphe_music_crossfade_setup_unavailable_message">Crossfade-д \'Видео урсгалыг дуурайх\' патч шаардлагатай. Тухайн патчийг багтааж апп-ыг дахин патчлаарай</string>
   <!-- misc.musiclinks.openMusicLinksPatch -->
   <!-- Name of the share target in the system share sheet. -->
   <string name="morphe_music_open_music_links_share_label">YouTube Music дээр тоглуулах</string>
@@ -1707,4 +1740,29 @@ Crossfade-ийг идэвхжүүлснээр эдгээр тохиргоог а
   <string name="morphe_music_ask_music_save">Хадгалах</string>
   <string name="morphe_music_ask_music_saved">%s-ийг хадгалаад M3U хэлбэрээр хууллаа</string>
   <string name="morphe_music_ask_music_replace_message">%s-ийг өөр дуугаар солих</string>
+  <!-- interaction.spectrogram.spectrogramPatch -->
+  <string name="morphe_music_spectrogram_title">Спектрограм</string>
+  <string name="morphe_music_spectrogram_summary">Тоглуулагчийн цэсэнд Спектрограмм нэмнэ, энэ нь дууны шууд спектрограммыг харуулна</string>
+  <string name="morphe_music_spectrogram_top_bar_button_title">Дээд талын самбар дахь Спектрограмм товч</string>
+  <string name="morphe_music_spectrogram_top_bar_button_summary">Спектрограммыг тоглуулагчийн цэснээс тоглуулагчийн дээд самбар руу зөөнө</string>
+  <string name="morphe_music_spectrogram_settings">Тохиргоо</string>
+  <string name="morphe_music_spectrogram_now">одоо</string>
+  <string name="morphe_music_spectrogram_waiting">Энд харахын тулд дуу тоглуулна уу</string>
+  <string name="morphe_music_spectrogram_colors">Өнгөнүүд</string>
+  <string name="morphe_music_spectrogram_colors_fire">Гал</string>
+  <string name="morphe_music_spectrogram_colors_gray">Саарал</string>
+  <string name="morphe_music_spectrogram_colors_blue_yellow">Цэнхэр-шар</string>
+  <string name="morphe_music_spectrogram_spacing">Тонын зай</string>
+  <string name="morphe_music_spectrogram_spacing_musical">Хөгжмийн</string>
+  <string name="morphe_music_spectrogram_spacing_even">Жигд</string>
+  <string name="morphe_music_spectrogram_quality">Чанар</string>
+  <string name="morphe_music_spectrogram_quality_low">Бага</string>
+  <string name="morphe_music_spectrogram_quality_medium">Дунд</string>
+  <string name="morphe_music_spectrogram_quality_high">Өндөр</string>
+  <string name="morphe_music_spectrogram_quality_maximum">Хамгийн их</string>
+  <string name="morphe_music_spectrogram_quiet">Намуухан дуу: %s</string>
+  <string name="morphe_music_spectrogram_quiet_hidden">нуугдсан</string>
+  <string name="morphe_music_spectrogram_quiet_normal">хэвийн</string>
+  <string name="morphe_music_spectrogram_quiet_boosted">өсгөсөн</string>
+  <string name="morphe_music_spectrogram_sync">Синк: %s мс</string>
 </resources>

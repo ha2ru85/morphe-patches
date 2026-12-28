@@ -195,7 +195,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">ປັດຈຸບັນໄດ້ລົງຊື່ເຂົ້າໃຊ້ໃນ \'Android VR\' ແລ້ວ</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">ເພື່ອໃຊ້ງານຄຸນສົມບັດນີ້, ໃຫ້ປ່ຽນ \'ລູກຄ້າເລີ່ມຕົ້ນ\' ເປັນ \'Android VR\'</string>
-  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_microg_remote_auth_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"ຄວບຄຸມໂດຍ MicroG
 
 ເພື່ອໃຊ້ຂັ້ນຕອນການລົງຊື່ເຂົ້າໃຊ້ແບບເກົ່າ, ໃຫ້ປິດ 'ລົງຊື່ເຂົ້າໃຊ້ໃນແອັບ Google'"</string>
@@ -205,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
 ເພື່ອລົງຊື່ເຂົ້າໃຊ້, ໃຫ້ກົດດຳເນີນການຕໍ່ດ້ານລຸ່ມ"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">ອອກຈາກລະບົບ</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">ຄຳແນະນຳ</string>
-  <!-- "Open website" must use the same translation as gms_core_dialog_open_website_text -->
+  <!-- "Open website" must use the same translation as microg_dialog_open_website_text -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"ລະຫັດການເປີດນຳໃຊ້: %s
 
 1. ແຕະ 'ເປີດເວັບໄຊ' ດ້ານລຸ່ມເພື່ອເປີດເວັບໄຊ 'ເຊື່ອມຕໍ່ອຸປະກອນ'
@@ -258,9 +258,12 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_hide_notification_media_prev_next_summary">ເຊື່ອງປຸ່ມ ກ່ອນໜ້ານີ້ ແລະ ຖັດໄປ ໃນການແຈ້ງເຕືອນສື່, ໜ້າຈໍລັອກ, ແລະ ການຄວບຄຸມຫູຟັງ</string>
   <string name="morphe_disable_notification_media_seekbar_title">ປິດການໃຊ້ງານ seekbar</string>
   <string name="morphe_disable_notification_media_seekbar_summary">ປ້ອງກັນການລາກ seekbar ຢູ່ໜ້າຈໍລັອກ ແລະ ແຜງການແຈ້ງເຕືອນ</string>
-  <string name="morphe_seek_notification_media_prev_next_title">ຊອກຫາດ້ວຍປຸ່ມ ກ່ອນໜ້ານີ້ &amp; ຖັດໄປ</string>
-  <string name="morphe_seek_notification_media_prev_next_ai_hint">ເຮັດໃຫ້ປຸ່ມໃນການແຈ້ງເຕືອນ ແລະ ໜ້າຈໍລັອກ ຂ້າມໄປຂ້າງໜ້າ ແລະ ຍ້ອນກັບຫຼັງ ແທນທີ່ຈະປ່ຽນແທຣັກ</string>
-  <string name="morphe_seek_notification_media_prev_next_summary">ປ່ຽນການຄວບຄຸມສຳລັບການແຈ້ງເຕືອນສື່, ໜ້າຈໍລັອກ, ແລະ ຫູຟັງ ເພື່ອຊອກຫາແທນການປ່ຽນວິດີໂອ</string>
+  <string name="morphe_notification_media_prev_next_title">ປຸ່ມກ່ອນໜ້າ &amp; ຕໍ່ໄປ</string>
+  <string name="morphe_notification_media_prev_next_ai_hint">ເຮັດໃຫ້ປຸ່ມແຈ້ງເຕືອນ ແລະ ໜ້າຈໍລັອກ ຂ້າມໄປໜ້າ ແລະ ຖອຍຫຼັງ ແທນການປ່ຽນແທຣັກ</string>
+  <string name="morphe_notification_media_prev_next_summary">ສຳລັບການແຈ້ງເຕືອນສື່, ໜ້າຈໍລັອກ ແລະ ການຄວບຄຸມຫູຟັງ</string>
+  <string name="morphe_notification_media_prev_next_entry_change_video">ປ່ຽນວິດີໂອ</string>
+  <string name="morphe_notification_media_prev_next_entry_seek">ຢ້ອນຫຼັງ ແລະ ເລັ່ງໄປໜ້າ</string>
+  <string name="morphe_notification_media_prev_next_entry_hide">ເຊື່ອງ</string>
   <string name="morphe_seek_notification_media_rewind_length_title">ຄວາມຍາວໃນການຍ້ອນກັບ</string>
   <string name="morphe_seek_notification_media_rewind_length_summary">ຈຳນວນວິນາທີທີ່ຈະຍ້ອນກັບດ້ວຍປຸ່ມ ກ່ອນໜ້ານີ້</string>
   <string name="morphe_seek_notification_media_fast_forward_length_title">ຄວາມຍາວໃນການກ້າວຂ້າມ</string>
@@ -373,8 +376,8 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <!-- misc.spoof.microGStreamSpoofingPatch -->
   <string name="morphe_microg_stream_spoofing_title">ການປອມແປງສະຕຣີມ Morphe MicroG</string>
   <string name="morphe_microg_stream_spoofing_entry_1">ປິດໃຊ້ງານ</string>
-  <string name="morphe_microg_stream_spoofing_entry_2">ໃຊ້ການປອມແປງທ້ອງຖິ່ນຂອງ Morphe MicroG (ແນະນຳ)</string>
-  <string name="morphe_microg_stream_spoofing_entry_3">ໃຊ້ການປອມແປງ API ຂອງ Morphe MicroG</string>
+  <string name="morphe_microg_stream_spoofing_entry_2">ການປອມແປງທ້ອງຖິ່ນຂອງ Morphe MicroG (ແນະນຳ)</string>
+  <string name="morphe_microg_stream_spoofing_entry_3">ການປອມແປງ API ຂອງ Morphe MicroG</string>
   <string name="morphe_microg_stream_spoofing_unsupported_toast">ອັບເດດ MicroG. ເວີຊັນທີ່ຕິດຕັ້ງບໍ່ຮອງຮັບການປອມແປງສະຕີມ</string>
   <string name="morphe_microg_stream_spoofing_dialog_title">ການປອມແປງສະຕີມຂອງ Morphe MicroG ບໍ່ເຮັດວຽກ</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
@@ -502,6 +505,10 @@ ID ຂອງວິດີໂອທີ່ທ່ານເບິ່ງຈະຖື�
   <string name="morphe_glass_category_title">ແກ້ວ</string>
   <string name="morphe_cancel">ຍົກເລີກ</string>
   <string name="morphe_comments_screen_summary">ເລືອກສ່ວນປະກອບທີ່ຈະໃຫ້ສະແດງໃນພາກສ່ວນຄຳຄິດເຫັນ</string>
+  <string name="morphe_comment_translate_title">ແປຄຳເຫັນ</string>
+  <string name="morphe_comment_translate_summary">ແປຄຳເຫັນເມື່ອປາກົດຢູ່ໜ້າຈໍ</string>
+  <string name="morphe_comment_translate_style_title">ຮູບແບບການແປ</string>
+  <string name="morphe_comment_translate_style_original_and_translated">ຕົ້ນສະບັບ (ແປແລ້ວ)</string>
   <string name="morphe_copy_code">ຄັດລອກລະຫັດ</string>
   <string name="morphe_corner_radius_title">ລັດສະໝີມຸມ</string>
   <string name="morphe_do_not_show_again">ບໍ່ໃຫ້ສະແດງອີກ</string>
@@ -542,7 +549,9 @@ ID ຂອງວິດີໂອທີ່ທ່ານເບິ່ງຈະຖື�
   <string name="morphe_private_user_id_title">ໄອດີຜູ້ໃຊ້ສ່ວນຕົວຂອງທ່ານ</string>
   <string name="morphe_rename">ປ່ຽນຊື່</string>
   <string name="morphe_show_settings_button_title">ສະແດງປຸ່ມການຕັ້ງຄ່າ</string>
-  <string name="morphe_show_settings_button_type_title">ການເຮັດວຽກຂອງປຸ່ມການຕັ້ງຄ່າ</string>
+  <string name="morphe_settings_button_entry_off">ປິດ</string>
+  <string name="morphe_settings_button_entry_morphe">ແຕະເພື່ອເປີດການຕັ້ງຄ່າ Morphe, ກົດຄ້າງເພື່ອເປີດການຕັ້ງຄ່າແອັບ</string>
+  <string name="morphe_settings_button_entry_app">ແຕະເພື່ອເປີດການຕັ້ງຄ່າແອັບ, ກົດຄ້າງເພື່ອເປີດການຕັ້ງຄ່າ Morphe</string>
   <string name="morphe_show_video_effect_menu_title">ສະແດງເມນູເອັບເຟັກວິດີໂອ</string>
   <string name="morphe_submit">ສົ່ງ</string>
   <string name="morphe_time_adjustment_step_title">ຂັ້ນຕອນການປັບເວລາ</string>

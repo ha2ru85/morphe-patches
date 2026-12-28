@@ -195,7 +195,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">В момента сте влезли в \'Android VR\'</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">За да използвате тази функционалност, променете \'Стандартен клиент\' на \'Android VR\'</string>
-  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_microg_remote_auth_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Контролира се от MicroG
 
 За да използвате стария процес на вход, деактивирайте \"Вход в приложенията на Google\""</string>
@@ -205,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
 За да влезете, натиснете \"Продължи\" отдолу"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Изход</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Инструкции</string>
-  <!-- "Open website" must use the same translation as gms_core_dialog_open_website_text -->
+  <!-- "Open website" must use the same translation as microg_dialog_open_website_text -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Код за активация: %s
 
 1. Натиснете 'Отвори уебсайт' отдолу, за да отворите уебсайта 'Приклейте уебсайт'
@@ -258,9 +258,12 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_hide_notification_media_prev_next_summary">Скрива бутоните „Предишна“ и „Следваща“ в известията за медии, на заключения екран и в контролите на слушалките</string>
   <string name="morphe_disable_notification_media_seekbar_title">Деактивиране на лентата за превъртане</string>
   <string name="morphe_disable_notification_media_seekbar_summary">Предотвратява плъзгането на лентата за превъртане на заключения екран и в панела за известия</string>
-  <string name="morphe_seek_notification_media_prev_next_title">Превъртане с бутоните „Предишна“ и „Следваща“</string>
-  <string name="morphe_seek_notification_media_prev_next_ai_hint">Настройте бутоните за известия и заключен екран да превъртат напред и назад вместо да сменят прописите</string>
-  <string name="morphe_seek_notification_media_prev_next_summary">Променя управлението на нотификацията за медиите, заключения екран и слушалките да търси вместо да сменя видеоклипове</string>
+  <string name="morphe_notification_media_prev_next_title">Бутони „Предишен“ &amp; „Следващ“</string>
+  <string name="morphe_notification_media_prev_next_ai_hint">Бутоните в известията и на заключения екран да превъртат напред и назад, вместо да сменят песни</string>
+  <string name="morphe_notification_media_prev_next_summary">За известието за медия, заключения екран и управлението със слушалки</string>
+  <string name="morphe_notification_media_prev_next_entry_change_video">Смяна на видеа</string>
+  <string name="morphe_notification_media_prev_next_entry_seek">Превъртане назад и напред</string>
+  <string name="morphe_notification_media_prev_next_entry_hide">Скриване</string>
   <string name="morphe_seek_notification_media_rewind_length_title">Дължина на превъртане назад</string>
   <string name="morphe_seek_notification_media_rewind_length_summary">Секунди за превъртане назад с бутона \"Предишен\"</string>
   <string name="morphe_seek_notification_media_fast_forward_length_title">Дължина на превъртане напред</string>
@@ -373,8 +376,8 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <!-- misc.spoof.microGStreamSpoofingPatch -->
   <string name="morphe_microg_stream_spoofing_title">Morphe MicroG имитиране на потоци</string>
   <string name="morphe_microg_stream_spoofing_entry_1">Изключено</string>
-  <string name="morphe_microg_stream_spoofing_entry_2">Използване на локално имитиране чрез Morphe MicroG (препоръчително)</string>
-  <string name="morphe_microg_stream_spoofing_entry_3">Използване на имитиране на API чрез Morphe MicroG</string>
+  <string name="morphe_microg_stream_spoofing_entry_2">Локално подменяне на Morphe MicroG (препоръчително)</string>
+  <string name="morphe_microg_stream_spoofing_entry_3">Подменяне на Morphe MicroG API</string>
   <string name="morphe_microg_stream_spoofing_unsupported_toast">Актуализирайте MicroG. Инсталираната версия не поддържа имитиране на потоци</string>
   <string name="morphe_microg_stream_spoofing_dialog_title">Имитирането на потоци чрез Morphe MicroG не работи</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
@@ -502,6 +505,10 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_glass_category_title">Стъкло</string>
   <string name="morphe_cancel">Отказ</string>
   <string name="morphe_comments_screen_summary">Изберете кои компоненти да се показват в раздела с коментари</string>
+  <string name="morphe_comment_translate_title">Превод на коментари</string>
+  <string name="morphe_comment_translate_summary">Превежда коментарите, след като се появят на екрана</string>
+  <string name="morphe_comment_translate_style_title">Стил на превода</string>
+  <string name="morphe_comment_translate_style_original_and_translated">Оригинал (превод)</string>
   <string name="morphe_copy_code">Копиране на код</string>
   <string name="morphe_corner_radius_title">Радиус на ъгъла</string>
   <string name="morphe_do_not_show_again">Да не се показва отново</string>
@@ -542,7 +549,9 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_private_user_id_title">Вашият частен потребителски ID</string>
   <string name="morphe_rename">Преименуване</string>
   <string name="morphe_show_settings_button_title">Показване на бутона „Настройки“</string>
-  <string name="morphe_show_settings_button_type_title">Действие на бутона Настройки</string>
+  <string name="morphe_settings_button_entry_off">Изключено</string>
+  <string name="morphe_settings_button_entry_morphe">При докосване се отварят настройките на Morphe, при задържане – настройките на приложението</string>
+  <string name="morphe_settings_button_entry_app">При докосване се отварят настройките на приложението, при задържане – настройките на Morphe</string>
   <string name="morphe_show_video_effect_menu_title">Показване на менюто за видеоефекти</string>
   <string name="morphe_submit">Изпрати</string>
   <string name="morphe_time_adjustment_step_title">Стъпка за корекция на времето</string>

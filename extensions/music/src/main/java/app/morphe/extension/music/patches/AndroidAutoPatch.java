@@ -39,7 +39,6 @@ import androidx.annotation.Nullable;
 
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.protobuf.InvalidProtocolBufferException;
-import com.google.protobuf.MessageLite;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -64,6 +63,7 @@ import java.util.function.Predicate;
 
 import app.morphe.extension.music.patches.AndroidAutoSearchResponseParser.ResultCategory;
 import app.morphe.extension.music.patches.AndroidAutoSearchResponseParser.SearchResult;
+import app.morphe.extension.music.shared.BrowseClient;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
@@ -86,12 +86,8 @@ import app.morphe.extension.shared.requests.NetworkReconnect;
 @SuppressWarnings("unused")
 public final class AndroidAutoPatch {
 
-    public interface PhoneBrowseClient {
-        ListenableFuture<PhoneBrowseResponse> patch_requestBrowse(
-                String browseId, Executor executor);
-        ListenableFuture<PhoneBrowseResponse> patch_requestBrowseContinuation(
-                String continuation, Executor executor);
-        ListenableFuture<PhoneBrowseResponse> patch_requestLibraryPagination(
+    public interface PhoneBrowseClient extends BrowseClient {
+        ListenableFuture<Response> patch_requestLibraryPagination(
                 Object paginationCommand, Executor executor);
     }
 
@@ -99,8 +95,7 @@ public final class AndroidAutoPatch {
      * On the first Library page, the grid of saved playlists sits inside a tab.
      * On later pages {@link #patch_getPaginatedLibraryGrid} returns the grid directly.
      */
-    public interface PhoneBrowseResponse {
-        MessageLite patch_getResponse();
+    public interface PhoneBrowseResponse extends BrowseClient.Response {
         Iterable<PhoneBrowseTab> patch_getTabs();
         @Nullable GridRenderer patch_getPaginatedLibraryGrid();
     }
@@ -314,7 +309,7 @@ public final class AndroidAutoPatch {
     static final int REQUEST_TIMEOUT_MS = 30_000;
     private static final int LIBRARY_REFRESH_DELAY_MS = 5_000;
 
-    private static final int MAX_COMMAND_BYTES = 16 * 1024;
+    static final int MAX_COMMAND_BYTES = 16 * 1024;
     static final int MAX_MEDIA_ID_LENGTH = 24 * 1024;
     // Android Auto content style hints.
     private static final String CONTENT_STYLE_SINGLE_ITEM_HINT = "android.media.browse.CONTENT_STYLE_SINGLE_ITEM_HINT";
@@ -577,10 +572,10 @@ public final class AndroidAutoPatch {
     }
 
     private static void readLibraryPage(PhoneBrowseClient client, PlaylistConsumer consumer,
-                                        ListenableFuture<PhoneBrowseResponse> responseFuture, boolean firstPage) {
+                                        ListenableFuture<BrowseClient.Response> responseFuture, boolean firstPage) {
         if (consumer.isDone()) return;
         try {
-            PhoneBrowseResponse page = responseFuture.get();
+            PhoneBrowseResponse page = (PhoneBrowseResponse) responseFuture.get();
             Object nextPageCommand = firstPage
                     ? readFirstPlaylistPage(page, consumer)
                     : readNextPlaylistPage(page, consumer);
@@ -1077,7 +1072,7 @@ public final class AndroidAutoPatch {
         return new MediaBrowserCompat.MediaItem(podcastsDescription, MediaBrowserCompat.MediaItem.FLAG_BROWSABLE);
     }
 
-    /** Uses this installation's package name, so the icons load when GmsCore support renames the app. */
+    /** Uses this installation's package name, so the icons load when MicroG support renames the app. */
     static String outlineIconUri(String iconName) {
         return "android.resource://" + Utils.getContext().getPackageName()
                 + "/drawable/yt_outline_experimental_" + iconName + "_vd_theme_24";
@@ -1429,10 +1424,8 @@ public final class AndroidAutoPatch {
      */
     @Nullable
     static String playbackMediaId(byte[] playCommandBytes, boolean preserveCommand) {
-        if (playCommandBytes.length > MAX_COMMAND_BYTES) return null;
-        var playCommand = new ProtoMessage(playCommandBytes);
-        if (!isPlayable(playCommand)) return null;
-        String playlistId = watchPlaylistId(playCommand);
+        if (!isPlayable(playCommandBytes)) return null;
+        String playlistId = watchPlaylistId(new ProtoMessage(playCommandBytes));
         // Album and playlist menus can default to shuffle. Use ordered playback for those,
         // preserving the original command for generated mixes.
         if (!preserveCommand && !playlistId.isEmpty() && !playlistId.startsWith(RADIO_PLAYLIST_PREFIX)) {
